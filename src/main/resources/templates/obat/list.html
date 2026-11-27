@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Master Obat</title>
+</head>
+<body>
+    <h1>Master Obat</h1>
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>ID</th><th>Nama</th><th>Kategori</th>
+            <th>Harga Jual</th><th>Stok</th><th>Kadaluarsa</th>
+        </tr>
+        <tr th:each="o : ${daftarObat}">
+            <td th:text="${o.idObat}"></td>
+            <td th:text="${o.namaObat}"></td>
+            <td th:text="${o.kategori}"></td>
+            <td th:text="${o.hargaJual}"></td>
+            <td th:text="${o.stok}"></td>
+            <td th:text="${o.tglKadaluarsa}"></td>
+        </tr>
+    </table>
+</body>
+</html>
