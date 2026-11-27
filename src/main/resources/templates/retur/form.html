@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title>Transaksi Retur Obat Baru - Toko Obat</title>
+</head>
+<body>
+    <div id="content">
+        <!-- Navigasi Kembali -->
+        <div class="mb-3">
+            <a th:href="@{/retur}" class="text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i> Kembali ke Riwayat Retur
+            </a>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="h4 fw-bold mb-1">Form Pengembalian (Retur) Obat ke Supplier</h1>
+                <p class="text-muted small mb-0">Input retur obat yang rusak atau kadaluarsa (stok apotek akan dikurangi).</p>
+            </div>
+        </div>
+
+        <!-- Alert Error Server-side -->
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <form th:action="@{/retur/baru}" th:object="${returForm}" method="post" id="formRetur" class="has-sticky-bottom" novalidate>
+            <!-- Card Header Retur -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-arrow-return-left me-2"></i>Informasi Retur</h5>
+                </div>
+                <div class="card-body pt-0">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">No. Retur (Otomatis)</label>
+                            <input type="text" class="form-control bg-light" th:field="*{noRetur}" readonly>
+                            <div class="form-text">Dibuat otomatis oleh sistem dengan pola RT-yyyyMMdd-NNN.</div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Tanggal Retur <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" th:field="*{tglRetur}"
+                                   th:classappend="${#fields.hasErrors('tglRetur')} ? 'is-invalid' : ''" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('tglRetur')}" th:errors="*{tglRetur}"></div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Pilih Supplier Tujuan <span class="text-danger">*</span></label>
+                            <select class="form-select" th:field="*{idSupplier}"
+                                    th:classappend="${#fields.hasErrors('idSupplier')} ? 'is-invalid' : ''" required>
+                                <option value="">-- Pilih Supplier --</option>
+                                <option th:each="s : ${daftarSupplier}"
+                                        th:value="${s.idSupplier}"
+                                        th:text="${s.namaSupplier + ' (' + s.idSupplier + ')'}">
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('idSupplier')}" th:errors="*{idSupplier}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label for="keterangan" class="form-label fw-semibold">
+                                Keterangan Alasan Retur <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="keterangan" th:field="*{keterangan}"
+                                   class="form-control"
+                                   th:classappend="${#fields.hasErrors('keterangan')} ? 'is-invalid' : ''"
+                                   maxlength="255"
+                                   placeholder="Contoh: Kemasan rusak, Obat kadaluarsa, atau Cacat segel pabrik" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('keterangan')}" th:errors="*{keterangan}"></div>
+                            <div class="mt-2 small text-muted">
+                                <span>Saran cepat: </span>
+                                <button type="button" class="badge bg-light text-dark border me-1"
+                                        onclick="document.getElementById('keterangan').value = 'Kemasan rusak / bocor'">Kemasan rusak</button>
+                                <button type="button" class="badge bg-light text-dark border me-1"
+                                        onclick="document.getElementById('keterangan').value = 'Obat melewati batas kadaluarsa'">Obat kadaluarsa</button>
+                                <button type="button" class="badge bg-light text-dark border"
+                                        onclick="document.getElementById('keterangan').value = 'Segel rusak dari pabrik'">Segel rusak</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Detail Baris Obat Dinamis -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-capsule me-2"></i>Daftar Obat yang Diretur</h5>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnTambahBaris">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Baris Obat
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0 align-middle table-dynamic-card" id="tabelDetail">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 50px;" class="text-center">No</th>
+                                    <th>Pilih Obat <span class="text-danger">*</span></th>
+                                    <th style="width: 160px;" class="text-center">Stok Saat Ini</th>
+                                    <th style="width: 180px;" class="text-center">Jumlah Retur <span class="text-danger">*</span></th>
+                                    <th style="width: 70px;" class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyDetail">
+                                <tr th:each="item, stat : *{items}" class="baris-detail">
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold text-primary"><span class="d-md-none">Obat #</span><span class="nomor-baris" th:text="${stat.count}">1</span></span>
+                                            <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-md-none">
+                                                <i class="bi bi-trash me-1"></i> Hapus
+                                            </button>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <label class="small text-muted d-md-none fw-semibold">Pilih Obat:</label>
+                                        <select class="form-select select-obat"
+                                                th:name="'items[' + ${stat.index} + '].idObat'"
+                                                required>
+                                            <option value="" data-stok="0">-- Pilih Obat --</option>
+                                            <option th:each="o : ${daftarObat}"
+                                                    th:value="${o.idObat}"
+                                                    th:attr="data-stok=${o.stok}"
+                                                    th:disabled="${o.stok <= 0}"
+                                                    th:selected="${o.idObat == item.idObat}"
+                                                    th:text="${o.namaObat + ' (Stok: ' + o.stok + ' ' + (o.satuan ?: '') + ')' + (o.stok <= 0 ? ' [STOK KOSONG]' : '')}">
+                                            </option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small text-muted d-md-none">Stok Tersedia:</span>
+                                            <span class="badge bg-secondary badge-stok">0</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="row g-2 align-items-center my-1">
+                                            <label class="col-4 d-md-none small text-muted fw-semibold">Jumlah Retur:</label>
+                                            <div class="col-8 col-md-12">
+                                                <input type="number" min="1" inputmode="numeric"
+                                                       class="form-control text-center input-jumlah"
+                                                       th:name="'items[' + ${stat.index} + '].jumlah'"
+                                                       th:value="${item.jumlah ?: 1}"
+                                                       placeholder="1" required>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-none d-md-inline-block">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Simpan Desktop -->
+            <div class="d-none d-md-flex justify-content-end gap-2 mb-5">
+                <a th:href="@{/retur}" class="btn btn-outline-secondary px-4">Batal</a>
+                <button type="submit" class="btn btn-danger px-4 fw-semibold" id="btnSimpan">
+                    <i class="bi bi-check-circle me-1"></i> Simpan Transaksi Retur
+                </button>
+            </div>
+
+            <!-- Sticky Bottom Bar di Layar HP (< 768px) -->
+            <div class="d-md-none sticky-total-mobile">
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm flex-grow-1" id="btnTambahBarisMobile">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Obat
+                    </button>
+                    <button type="submit" form="formRetur" class="btn btn-danger btn-sm flex-grow-1 fw-semibold">
+                        <i class="bi bi-check-circle me-1"></i> Simpan Retur
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Template Baris Detail Dinamis untuk JavaScript -->
+        <template id="templateBaris">
+            <tr class="baris-detail">
+                <td class="text-center">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-primary"><span class="d-md-none">Obat #</span><span class="nomor-baris">#</span></span>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-md-none">
+                            <i class="bi bi-trash me-1"></i> Hapus
+                        </button>
+                    </div>
+                </td>
+                <td>
+                    <label class="small text-muted d-md-none fw-semibold">Pilih Obat:</label>
+                    <select class="form-select select-obat" required>
+                        <option value="" data-stok="0">-- Pilih Obat --</option>
+                        <option th:each="o : ${daftarObat}"
+                                th:value="${o.idObat}"
+                                th:attr="data-stok=${o.stok}"
+                                th:disabled="${o.stok <= 0}"
+                                th:text="${o.namaObat + ' (Stok: ' + o.stok + ' ' + (o.satuan ?: '') + ')' + (o.stok <= 0 ? ' [STOK KOSONG]' : '')}">
+                        </option>
+                    </select>
+                </td>
+                <td class="text-center">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small text-muted d-md-none">Stok Tersedia:</span>
+                        <span class="badge bg-secondary badge-stok">0</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="row g-2 align-items-center my-1">
+                        <label class="col-4 d-md-none small text-muted fw-semibold">Jumlah Retur:</label>
+                        <div class="col-8 col-md-12">
+                            <input type="number" min="1" inputmode="numeric"
+                                   class="form-control text-center input-jumlah"
+                                   value="1" placeholder="1" required>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-none d-md-inline-block">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        </template>
+
+        <!-- Vanilla JavaScript untuk Baris Dinamis Retur -->
+        <script>
+            function updateInfoObat(row) {
+                const selectObat = row.querySelector('.select-obat');
+                const badgeStok = row.querySelector('.badge-stok');
+                const inputJumlah = row.querySelector('.input-jumlah');
+
+                const opt = selectObat.options[selectObat.selectedIndex];
+                const stok = opt ? parseInt(opt.getAttribute('data-stok')) || 0 : 0;
+
+                badgeStok.textContent = stok;
+                badgeStok.className = 'badge ' + (stok <= 10 ? 'bg-warning text-dark' : 'bg-success') + ' badge-stok';
+
+                if (stok > 0) {
+                    inputJumlah.max = stok;
+                } else {
+                    inputJumlah.removeAttribute('max');
+                }
+            }
+
+            function pasangEventBaris(row) {
+                const selectObat = row.querySelector('.select-obat');
+                const btnHapus = row.querySelector('.btn-hapus-baris');
+
+                selectObat.addEventListener('change', function () {
+                    updateInfoObat(row);
+                });
+
+                btnHapus.addEventListener('click', function () {
+                    const totalBaris = document.querySelectorAll('#tbodyDetail .baris-detail').length;
+                    if (totalBaris <= 1) {
+                        alert('Retur minimal harus memiliki 1 baris obat.');
+                        return;
+                    }
+                    row.remove();
+                    perbaruiIndeksBaris();
+                });
+
+                updateInfoObat(row);
+            }
+
+            function perbaruiIndeksBaris() {
+                const barisList = document.querySelectorAll('#tbodyDetail .baris-detail');
+                barisList.forEach((row, idx) => {
+                    row.querySelector('.nomor-baris').textContent = idx + 1;
+                    row.querySelector('.select-obat').name = 'items[' + idx + '].idObat';
+                    row.querySelector('.input-jumlah').name = 'items[' + idx + '].jumlah';
+                });
+            }
+
+            document.getElementById('btnTambahBaris').addEventListener('click', function () {
+                const template = document.getElementById('templateBaris');
+                const clone = template.content.cloneNode(true);
+                const tr = clone.querySelector('tr');
+                document.getElementById('tbodyDetail').appendChild(tr);
+                pasangEventBaris(tr);
+                perbaruiIndeksBaris();
+            });
+
+            const btnTambahMobile = document.getElementById('btnTambahBarisMobile');
+            if (btnTambahMobile) {
+                btnTambahMobile.addEventListener('click', function () {
+                    document.getElementById('btnTambahBaris').click();
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('#tbodyDetail .baris-detail').forEach(row => {
+                    pasangEventBaris(row);
+                });
+                perbaruiIndeksBaris();
+            });
+        </script>
+    </div>
+</body>
+</html>

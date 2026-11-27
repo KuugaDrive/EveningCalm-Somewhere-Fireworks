@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title>Transaksi Penjualan Baru - Toko Obat</title>
+</head>
+<body>
+    <div id="content">
+        <!-- Navigasi Kembali -->
+        <div class="mb-3">
+            <a th:href="@{/penjualan}" class="text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i> Kembali ke Riwayat Penjualan
+            </a>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="h4 fw-bold mb-1">Form Kasir Penjualan Obat</h1>
+                <p class="text-muted small mb-0">Input penjualan obat langsung ke pelanggan (stok akan dikurangi otomatis).</p>
+            </div>
+        </div>
+
+        <!-- Alert Error Server-side -->
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <form th:action="@{/penjualan/baru}" th:object="${penjualanForm}" method="post" id="formPenjualan" class="has-sticky-bottom" novalidate>
+            <!-- Card Header Faktur -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-receipt me-2"></i>Header Faktur Penjualan</h5>
+                </div>
+                <div class="card-body pt-0">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">No. Faktur (Otomatis)</label>
+                            <input type="text" class="form-control bg-light" th:field="*{noFakturJual}" readonly>
+                            <div class="form-text">Dibuat otomatis oleh sistem dengan pola JL-yyyyMMdd-NNN.</div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Tanggal Penjualan <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" th:field="*{tglPenjualan}"
+                                   th:classappend="${#fields.hasErrors('tglPenjualan')} ? 'is-invalid' : ''" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('tglPenjualan')}" th:errors="*{tglPenjualan}"></div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Pilih Pelanggan <span class="text-danger">*</span></label>
+                            <select class="form-select" th:field="*{idPelanggan}"
+                                    th:classappend="${#fields.hasErrors('idPelanggan')} ? 'is-invalid' : ''" required>
+                                <option value="">-- Pilih Pelanggan --</option>
+                                <option th:each="p : ${daftarPelanggan}"
+                                        th:value="${p.idPelanggan}"
+                                        th:text="${p.namaPelanggan + ' (' + p.idPelanggan + ')'}">
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('idPelanggan')}" th:errors="*{idPelanggan}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Detail Baris Obat Dinamis -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-capsule me-2"></i>Daftar Obat yang Dijual</h5>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnTambahBaris">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Baris Obat
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0 align-middle table-dynamic-card" id="tabelDetail">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 50px;" class="text-center">No</th>
+                                    <th>Pilih Obat <span class="text-danger">*</span></th>
+                                    <th style="width: 120px;" class="text-center">Stok</th>
+                                    <th style="width: 180px;" class="text-end">Harga Jual Satuan (Rp)</th>
+                                    <th style="width: 140px;" class="text-center">Jumlah <span class="text-danger">*</span></th>
+                                    <th style="width: 180px;" class="text-end">Subtotal (Rp)</th>
+                                    <th style="width: 70px;" class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyDetail">
+                                <tr th:each="item, stat : *{items}" class="baris-detail">
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold text-primary"><span class="d-md-none">Obat #</span><span class="nomor-baris" th:text="${stat.count}">1</span></span>
+                                            <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-md-none">
+                                                <i class="bi bi-trash me-1"></i> Hapus
+                                            </button>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <label class="small text-muted d-md-none fw-semibold">Pilih Obat:</label>
+                                        <select class="form-select select-obat"
+                                                th:name="'items[' + ${stat.index} + '].idObat'"
+                                                required>
+                                            <option value="" data-harga="0" data-stok="0">-- Pilih Obat --</option>
+                                            <option th:each="o : ${daftarObat}"
+                                                    th:value="${o.idObat}"
+                                                    th:attr="data-harga=${o.hargaJual}, data-stok=${o.stok}"
+                                                    th:disabled="${o.stok <= 0 or (o.tglKadaluarsa != null and !o.tglKadaluarsa.isAfter(T(java.time.LocalDate).now()))}"
+                                                    th:selected="${o.idObat == item.idObat}"
+                                                    th:text="${o.namaObat + ' (Stok: ' + o.stok + ' ' + (o.satuan ?: '') + ')' + 
+                                                              (o.stok <= 0 ? ' [STOK HABIS]' : '') + 
+                                                              (o.tglKadaluarsa != null and !o.tglKadaluarsa.isAfter(T(java.time.LocalDate).now()) ? ' [KADALUARSA]' : '')}">
+                                            </option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small text-muted d-md-none">Stok Tersedia:</span>
+                                            <span class="badge bg-secondary badge-stok">0</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small text-muted d-md-none">Harga Satuan:</span>
+                                            <span class="fw-semibold label-harga">Rp 0</span>
+                                            <input type="hidden" class="input-harga" value="0">
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="row g-2 align-items-center my-1">
+                                            <label class="col-4 d-md-none small text-muted fw-semibold">Jumlah:</label>
+                                            <div class="col-8 col-md-12">
+                                                <input type="number" min="1" inputmode="numeric"
+                                                       class="form-control text-center input-jumlah"
+                                                       th:name="'items[' + ${stat.index} + '].jumlah'"
+                                                       th:value="${item.jumlah ?: 1}"
+                                                       placeholder="1" required>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold label-subtotal text-primary">
+                                        <div class="d-flex justify-content-between align-items-center py-2 my-1 border-top border-bottom bg-light rounded px-2">
+                                            <span class="small text-muted d-md-none fw-semibold">Subtotal:</span>
+                                            <span class="fw-bold label-subtotal text-primary fs-6">Rp 0</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-none d-md-inline-block">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th colspan="5" class="text-end fs-5 fw-bold">Total Pembayaran:</th>
+                                    <th class="text-end fs-5 fw-bold text-success" id="labelTotalBayar">Rp 0</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Simpan Desktop -->
+            <div class="d-none d-md-flex justify-content-end gap-2 mb-5">
+                <a th:href="@{/penjualan}" class="btn btn-outline-secondary px-4">Batal</a>
+                <button type="submit" class="btn btn-success px-4 fw-semibold" id="btnSimpan">
+                    <i class="bi bi-check-circle me-1"></i> Simpan Transaksi Penjualan
+                </button>
+            </div>
+
+            <!-- Sticky Bottom Bar di Layar HP (< 768px) -->
+            <div class="d-md-none sticky-total-mobile">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Total Pembayaran:</span>
+                    <span class="fw-bold fs-5 text-success" id="labelTotalBayarMobile">Rp 0</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm flex-grow-1" id="btnTambahBarisMobile">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Obat
+                    </button>
+                    <button type="submit" form="formPenjualan" class="btn btn-success btn-sm flex-grow-1 fw-semibold">
+                        <i class="bi bi-check-circle me-1"></i> Simpan
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Template Baris Detail Dinamis untuk JavaScript -->
+        <template id="templateBaris">
+            <tr class="baris-detail">
+                <td class="text-center">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-primary"><span class="d-md-none">Obat #</span><span class="nomor-baris">#</span></span>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-md-none">
+                            <i class="bi bi-trash me-1"></i> Hapus
+                        </button>
+                    </div>
+                </td>
+                <td>
+                    <label class="small text-muted d-md-none fw-semibold">Pilih Obat:</label>
+                    <select class="form-select select-obat" required>
+                        <option value="" data-harga="0" data-stok="0">-- Pilih Obat --</option>
+                        <option th:each="o : ${daftarObat}"
+                                th:value="${o.idObat}"
+                                th:attr="data-harga=${o.hargaJual}, data-stok=${o.stok}"
+                                th:disabled="${o.stok <= 0 or (o.tglKadaluarsa != null and !o.tglKadaluarsa.isAfter(T(java.time.LocalDate).now()))}"
+                                th:text="${o.namaObat + ' (Stok: ' + o.stok + ' ' + (o.satuan ?: '') + ')' + 
+                                          (o.stok <= 0 ? ' [STOK HABIS]' : '') + 
+                                          (o.tglKadaluarsa != null and !o.tglKadaluarsa.isAfter(T(java.time.LocalDate).now()) ? ' [KADALUARSA]' : '')}">
+                        </option>
+                    </select>
+                </td>
+                <td class="text-center">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small text-muted d-md-none">Stok Tersedia:</span>
+                        <span class="badge bg-secondary badge-stok">0</span>
+                    </div>
+                </td>
+                <td class="text-end">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small text-muted d-md-none">Harga Satuan:</span>
+                        <span class="fw-semibold label-harga">Rp 0</span>
+                        <input type="hidden" class="input-harga" value="0">
+                    </div>
+                </td>
+                <td>
+                    <div class="row g-2 align-items-center my-1">
+                        <label class="col-4 d-md-none small text-muted fw-semibold">Jumlah:</label>
+                        <div class="col-8 col-md-12">
+                            <input type="number" min="1" inputmode="numeric"
+                                   class="form-control text-center input-jumlah"
+                                   value="1" placeholder="1" required>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-end fw-bold label-subtotal text-primary">
+                    <div class="d-flex justify-content-between align-items-center py-2 my-1 border-top border-bottom bg-light rounded px-2">
+                        <span class="small text-muted d-md-none fw-semibold">Subtotal:</span>
+                        <span class="fw-bold label-subtotal text-primary fs-6">Rp 0</span>
+                    </div>
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-baris d-none d-md-inline-block">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        </template>
+
+        <!-- Vanilla JavaScript untuk Penjualan Dinamis & Kalkulasi Otomatis -->
+        <script>
+            function formatRupiah(angka) {
+                return 'Rp ' + Math.round(angka).toLocaleString('id-ID');
+            }
+
+            function hitungSubtotalBaris(row) {
+                const harga = parseFloat(row.querySelector('.input-harga').value) || 0;
+                const jumlah = parseInt(row.querySelector('.input-jumlah').value) || 0;
+                const subtotal = harga * jumlah;
+                row.querySelector('.label-subtotal').textContent = formatRupiah(subtotal);
+                return subtotal;
+            }
+
+            function hitungTotalSemua() {
+                let total = 0;
+                document.querySelectorAll('#tbodyDetail .baris-detail').forEach(row => {
+                    total += hitungSubtotalBaris(row);
+                });
+                const formatted = formatRupiah(total);
+                const elDesktop = document.getElementById('labelTotalBayar');
+                if (elDesktop) elDesktop.textContent = formatted;
+                const elMobile = document.getElementById('labelTotalBayarMobile');
+                if (elMobile) elMobile.textContent = formatted;
+            }
+
+            function updateInfoObat(row) {
+                const selectObat = row.querySelector('.select-obat');
+                const badgeStok = row.querySelector('.badge-stok');
+                const labelHarga = row.querySelector('.label-harga');
+                const inputHarga = row.querySelector('.input-harga');
+                const inputJumlah = row.querySelector('.input-jumlah');
+
+                const opt = selectObat.options[selectObat.selectedIndex];
+                const harga = opt ? parseFloat(opt.getAttribute('data-harga')) || 0 : 0;
+                const stok = opt ? parseInt(opt.getAttribute('data-stok')) || 0 : 0;
+
+                inputHarga.value = harga;
+                labelHarga.textContent = formatRupiah(harga);
+                badgeStok.textContent = stok;
+                badgeStok.className = 'badge ' + (stok <= 10 ? 'bg-warning text-dark' : 'bg-success') + ' badge-stok';
+
+                // Set batas maksimum input jumlah sesuai stok yang ada
+                if (stok > 0) {
+                    inputJumlah.max = stok;
+                } else {
+                    inputJumlah.removeAttribute('max');
+                }
+            }
+
+            function pasangEventBaris(row) {
+                const selectObat = row.querySelector('.select-obat');
+                const inputJumlah = row.querySelector('.input-jumlah');
+                const btnHapus = row.querySelector('.btn-hapus-baris');
+
+                selectObat.addEventListener('change', function () {
+                    updateInfoObat(row);
+                    hitungTotalSemua();
+                });
+
+                inputJumlah.addEventListener('input', function () {
+                    hitungTotalSemua();
+                });
+
+                btnHapus.addEventListener('click', function () {
+                    const totalBaris = document.querySelectorAll('#tbodyDetail .baris-detail').length;
+                    if (totalBaris <= 1) {
+                        alert('Penjualan minimal harus memiliki 1 baris obat.');
+                        return;
+                    }
+                    row.remove();
+                    perbaruiIndeksBaris();
+                    hitungTotalSemua();
+                });
+
+                // Update info awal
+                updateInfoObat(row);
+            }
+
+            function perbaruiIndeksBaris() {
+                const barisList = document.querySelectorAll('#tbodyDetail .baris-detail');
+                barisList.forEach((row, idx) => {
+                    row.querySelector('.nomor-baris').textContent = idx + 1;
+                    row.querySelector('.select-obat').name = 'items[' + idx + '].idObat';
+                    row.querySelector('.input-jumlah').name = 'items[' + idx + '].jumlah';
+                });
+            }
+
+            document.getElementById('btnTambahBaris').addEventListener('click', function () {
+                const template = document.getElementById('templateBaris');
+                const clone = template.content.cloneNode(true);
+                const tr = clone.querySelector('tr');
+                document.getElementById('tbodyDetail').appendChild(tr);
+                pasangEventBaris(tr);
+                perbaruiIndeksBaris();
+                hitungTotalSemua();
+            });
+
+            const btnTambahMobile = document.getElementById('btnTambahBarisMobile');
+            if (btnTambahMobile) {
+                btnTambahMobile.addEventListener('click', function () {
+                    document.getElementById('btnTambahBaris').click();
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('#tbodyDetail .baris-detail').forEach(row => {
+                    pasangEventBaris(row);
+                });
+                perbaruiIndeksBaris();
+                hitungTotalSemua();
+            });
+        </script>
+    </div>
+</body>
+</html>

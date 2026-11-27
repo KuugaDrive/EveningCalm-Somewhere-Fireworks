@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title th:text="'Detail Faktur ' + ${pembelian.noFakturBeli} + ' - Toko Obat'">Detail Pembelian</title>
+</head>
+<body>
+    <div id="content">
+        <!-- Navigasi Kembali -->
+        <div class="mb-3 d-print-none">
+            <a th:href="@{/pembelian}" class="text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i> Kembali ke Riwayat Pembelian
+            </a>
+        </div>
+
+        <!-- Flash Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show d-print-none" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+                <div>
+                    <span class="badge bg-primary px-3 py-2 fs-6" th:text="${pembelian.noFakturBeli}">BL-000</span>
+                    <span class="text-muted ms-2 small">Faktur Pembelian Resmi Apotek</span>
+                </div>
+                <div class="d-print-none w-100 w-sm-auto">
+                    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm w-100 w-sm-auto">
+                        <i class="bi bi-printer me-1"></i> Cetak Faktur
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Info Header Faktur -->
+                <div class="row mb-4">
+                    <div class="col-sm-6 mb-3 mb-sm-0">
+                        <h6 class="text-muted text-uppercase fw-bold small">Informasi Supplier</h6>
+                        <h5 class="fw-bold mb-1" th:text="${pembelian.supplier.namaSupplier}">Nama Supplier</h5>
+                        <p class="text-muted mb-1 small">
+                            <i class="bi bi-telephone me-1"></i>
+                            <span th:text="${pembelian.supplier.noTelp ?: '-'}">No Telp</span>
+                        </p>
+                        <p class="text-muted mb-0 small">
+                            <i class="bi bi-geo-alt me-1"></i>
+                            <span th:text="${pembelian.supplier.alamat ?: '-'}">Alamat</span>
+                        </p>
+                    </div>
+                    <div class="col-sm-6 text-sm-end">
+                        <h6 class="text-muted text-uppercase fw-bold small">Rincian Transaksi</h6>
+                        <p class="mb-1">
+                            <strong class="text-secondary">Tanggal Pembelian:</strong>
+                            <span class="fw-bold" th:text="${#temporals.format(pembelian.tglPembelian, 'dd MMMM yyyy')}"></span>
+                        </p>
+                        <p class="mb-0">
+                            <strong class="text-secondary">Nomor Faktur:</strong>
+                            <span class="font-monospace fw-bold" th:text="${pembelian.noFakturBeli}"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tabel Rincian Detail Obat -->
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50px;" class="text-center">No</th>
+                                <th>ID Obat</th>
+                                <th>Nama Obat</th>
+                                <th>Satuan</th>
+                                <th class="text-end">Harga Beli Satuan</th>
+                                <th class="text-center">Jumlah</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="d, stat : ${pembelian.daftarDetail}">
+                                <td class="text-center" th:text="${stat.count}">1</td>
+                                <td class="fw-semibold text-secondary" th:text="${d.obat.idObat}"></td>
+                                <td class="fw-bold" th:text="${d.obat.namaObat}"></td>
+                                <td th:text="${d.obat.satuan ?: '-'}"></td>
+                                <td class="text-end" th:text="${'Rp ' + #numbers.formatDecimal(d.hargaBeli, 1, 'POINT', 0, 'COMMA')}"></td>
+                                <td class="text-center fw-bold" th:text="${d.jumlah}"></td>
+                                <td class="text-end fw-bold" th:text="${'Rp ' + #numbers.formatDecimal(d.subtotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="6" class="text-end fs-5">Total Pembayaran:</th>
+                                <th class="text-end fs-5 fw-bold text-success"
+                                    th:text="${'Rp ' + #numbers.formatDecimal(pembelian.totalBayar, 1, 'POINT', 0, 'COMMA')}">
+                                    Rp 0
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Catatan Penutup -->
+                <div class="alert alert-light border small text-muted mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Stok obat telah secara otomatis bertambah saat faktur ini disimpan ke sistem.
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

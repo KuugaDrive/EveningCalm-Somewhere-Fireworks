@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title>Transaksi Penjualan - Toko Obat</title>
+</head>
+<body>
+    <div id="content">
+        <!-- Header Halaman dan Tombol Penjualan Baru -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Riwayat Penjualan</h1>
+                <p class="text-muted mb-0">Catatan transaksi penjualan obat ke pelanggan apotek.</p>
+            </div>
+            <div>
+                <a th:href="@{/penjualan/baru}" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-cart-plus me-1"></i> Transaksi Penjualan Baru
+                </a>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-x-circle-fill me-2"></i>
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Kartu Filter dan Tabel Penjualan -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <form th:action="@{/penjualan}" method="get" class="row g-2 align-items-center">
+                    <div class="col-12 col-sm-auto">
+                        <label class="col-form-label fw-semibold small">Dari:</label>
+                        <input type="date" name="tglMulai" th:value="${tglMulai}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12 col-sm-auto">
+                        <label class="col-form-label fw-semibold small">Sampai:</label>
+                        <input type="date" name="tglSelesai" th:value="${tglSelesai}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12 col-sm-auto d-flex gap-2 align-self-end mt-2 mt-sm-0">
+                        <button type="submit" class="btn btn-sm btn-outline-primary flex-grow-1 flex-sm-grow-0">
+                            <i class="bi bi-funnel me-1"></i> Filter
+                        </button>
+                        <a th:if="${tglMulai != null or tglSelesai != null}" th:href="@{/penjualan}"
+                           class="btn btn-sm btn-outline-secondary flex-grow-1 flex-sm-grow-0">
+                            Reset
+                        </a>
+                    </div>
+                    <div class="col-12 col-md text-md-end text-muted small mt-2 mt-md-0" th:if="${daftarPenjualan != null}">
+                        Total <strong th:text="${#lists.size(daftarPenjualan)}">0</strong> faktur
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tampilan Mobile: Kartu Bertumpuk (< 768px) -->
+            <div class="d-md-none p-3">
+                <div th:each="p : ${daftarPenjualan}" class="mobile-data-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <a th:href="@{/penjualan/{no}(no=${p.noFakturJual})}"
+                           class="fw-bold text-primary font-monospace fs-6 text-decoration-none"
+                           th:text="${p.noFakturJual}"></a>
+                        <span class="badge bg-light text-dark border"
+                              th:text="${#temporals.format(p.tglPenjualan, 'dd-MM-yyyy')}"></span>
+                    </div>
+                    <div class="card-row">
+                        <span class="card-label">Pelanggan</span>
+                        <span class="card-value" th:text="${p.pelanggan != null ? p.pelanggan.namaPelanggan : '-'}"></span>
+                    </div>
+                    <div class="card-row">
+                        <span class="card-label">Total Bayar</span>
+                        <span class="card-value text-success fs-6"
+                              th:text="${'Rp ' + #numbers.formatDecimal(p.totalBayar, 1, 'POINT', 0, 'COMMA')}"></span>
+                    </div>
+                    <div class="d-flex gap-2 mt-3 pt-2 border-top">
+                        <a th:href="@{/penjualan/{no}(no=${p.noFakturJual})}" class="btn btn-outline-info flex-grow-1">
+                            <i class="bi bi-eye me-1"></i> Detail
+                        </a>
+                        <a th:href="@{/penjualan/{no}/nota(no=${p.noFakturJual})}" class="btn btn-outline-secondary flex-grow-1" target="_blank">
+                            <i class="bi bi-printer me-1"></i> Nota
+                        </a>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(daftarPenjualan)}" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    Belum ada catatan transaksi penjualan.
+                </div>
+            </div>
+
+            <!-- Tampilan Desktop & Tablet: Tabel Tradisional (>= 768px) -->
+            <div class="card-body p-0 d-none d-md-block">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>No. Faktur</th>
+                                <th>Tanggal</th>
+                                <th>Pelanggan</th>
+                                <th class="text-end">Total Bayar</th>
+                                <th class="text-center" style="min-width: 160px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${daftarPenjualan}">
+                                <td>
+                                    <a th:href="@{/penjualan/{no}(no=${p.noFakturJual})}"
+                                       class="fw-bold text-decoration-none"
+                                       th:text="${p.noFakturJual}">
+                                    </a>
+                                </td>
+                                <td th:text="${#temporals.format(p.tglPenjualan, 'dd-MM-yyyy')}"></td>
+                                <td th:text="${p.pelanggan != null ? p.pelanggan.namaPelanggan : '-'}"></td>
+                                <td class="text-end fw-bold text-success"
+                                    th:text="${'Rp ' + #numbers.formatDecimal(p.totalBayar, 1, 'POINT', 0, 'COMMA')}">
+                                </td>
+                                <td class="text-center">
+                                    <a th:href="@{/penjualan/{no}(no=${p.noFakturJual})}"
+                                       class="btn btn-sm btn-outline-info me-1">
+                                        <i class="bi bi-eye"></i> Detail
+                                    </a>
+                                    <a th:href="@{/penjualan/{no}/nota(no=${p.noFakturJual})}"
+                                       class="btn btn-sm btn-outline-secondary" target="_blank">
+                                        <i class="bi bi-printer"></i> Nota
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(daftarPenjualan)}">
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    Belum ada catatan transaksi penjualan.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

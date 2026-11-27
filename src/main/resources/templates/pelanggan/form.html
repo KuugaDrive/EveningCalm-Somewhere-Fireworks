@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title th:text="${isEdit} ? 'Ubah Data Pelanggan - Toko Obat' : 'Tambah Pelanggan Baru - Toko Obat'">Form Pelanggan</title>
+</head>
+<body>
+    <div id="content">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Navigasi Kembali -->
+                <div class="mb-3">
+                    <a th:href="@{/pelanggan}" class="text-decoration-none text-muted">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Pelanggan
+                    </a>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h2 class="h4 fw-bold mb-1" th:text="${isEdit} ? 'Ubah Data Pelanggan' : 'Tambah Pelanggan Baru'">Form Pelanggan</h2>
+                        <p class="text-muted small mb-0">Isi informasi data pelanggan apotek.</p>
+                    </div>
+
+                    <div class="card-body pt-0">
+                        <form th:action="${isEdit} ? @{/pelanggan/ubah/{id}(id=${pelanggan.idPelanggan})} : @{/pelanggan/tambah}"
+                              th:object="${pelanggan}" method="post" novalidate>
+
+                            <!-- ID Pelanggan -->
+                            <div class="mb-3">
+                                <label for="idPelanggan" class="form-label fw-semibold">
+                                    ID Pelanggan <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="idPelanggan" th:field="*{idPelanggan}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('idPelanggan')} ? 'is-invalid' : ''"
+                                       th:readonly="${isEdit}"
+                                       maxlength="10"
+                                       placeholder="Contoh: PLG001">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('idPelanggan')}" th:errors="*{idPelanggan}"></div>
+                                <div class="form-text" th:if="${isEdit}">ID pelanggan bersifat tetap dan tidak dapat diubah.</div>
+                                <div class="form-text" th:unless="${isEdit}">Maksimal 10 karakter (harus unik).</div>
+                            </div>
+
+                            <!-- Nama Pelanggan -->
+                            <div class="mb-3">
+                                <label for="namaPelanggan" class="form-label fw-semibold">
+                                    Nama Pelanggan <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="namaPelanggan" th:field="*{namaPelanggan}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('namaPelanggan')} ? 'is-invalid' : ''"
+                                       maxlength="100"
+                                       placeholder="Contoh: Budi Santoso">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('namaPelanggan')}" th:errors="*{namaPelanggan}"></div>
+                            </div>
+
+                            <!-- No. Telepon -->
+                            <div class="mb-3">
+                                <label for="noTelp" class="form-label fw-semibold">No. Telepon</label>
+                                <input type="tel" inputmode="tel" id="noTelp" th:field="*{noTelp}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('noTelp')} ? 'is-invalid' : ''"
+                                       maxlength="15"
+                                       placeholder="Contoh: 081234567890">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('noTelp')}" th:errors="*{noTelp}"></div>
+                                <div class="form-text">Maksimal 15 karakter (hanya angka, tanda +, spasi, atau -).</div>
+                            </div>
+
+                            <!-- Alamat -->
+                            <div class="mb-4">
+                                <label for="alamat" class="form-label fw-semibold">Alamat</label>
+                                <textarea id="alamat" th:field="*{alamat}"
+                                          class="form-control"
+                                          th:classappend="${#fields.hasErrors('alamat')} ? 'is-invalid' : ''"
+                                          rows="3"
+                                          placeholder="Alamat lengkap pelanggan..."></textarea>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('alamat')}" th:errors="*{alamat}"></div>
+                            </div>
+
+                            <!-- Tombol Aksi Simpan & Batal (Responsif Mobile) -->
+                            <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 border-top pt-3">
+                                <a th:href="@{/pelanggan}" class="btn btn-outline-secondary px-4 w-100 w-sm-auto order-2 order-sm-1">Batal</a>
+                                <button type="submit" class="btn btn-primary px-4 w-100 w-sm-auto order-1 order-sm-2">
+                                    <i class="bi bi-save me-1"></i>
+                                    <span th:text="${isEdit} ? 'Simpan Perubahan' : 'Simpan Pelanggan'">Simpan</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

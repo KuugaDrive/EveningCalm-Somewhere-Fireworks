@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title>Dashboard - Toko Obat</title>
+</head>
+<body>
+    <div id="content">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-2">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Dashboard Ringkasan</h1>
+                <p class="text-muted mb-0">Informasi utama status obat dan penjualan hari ini.</p>
+            </div>
+            <div>
+                <span class="badge bg-light text-dark border px-3 py-2">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    <span th:text="${#temporals.format(T(java.time.LocalDate).now(), 'dd MMMM yyyy')}"></span>
+                </span>
+            </div>
+        </div>
+
+        <!-- 4 Kartu Ringkasan (1 kolom di HP, 2 di tablet, 4 di desktop) -->
+        <div class="row g-3 mb-4">
+            <!-- Kartu 1: Total Jenis Obat -->
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3 me-3">
+                            <i class="bi bi-capsule fs-2"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Jenis Obat</span>
+                            <h2 class="h3 fw-bold mb-0" th:text="${totalJenisObat}">0</h2>
+                            <small class="text-muted">Total varian obat</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu 2: Obat Stok Menipis -->
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3 me-3">
+                            <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Stok Menipis</span>
+                            <h2 class="h3 fw-bold mb-0 text-warning" th:text="${obatStokMenipis}">0</h2>
+                            <small class="text-muted">Stok &le; 10 unit</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu 3: Obat Kadaluarsa -->
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-3 bg-danger bg-opacity-10 text-danger p-3 me-3">
+                            <i class="bi bi-calendar-x-fill fs-2"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Kadaluarsa</span>
+                            <h2 class="h3 fw-bold mb-0 text-danger" th:text="${obatKadaluarsa}">0</h2>
+                            <small class="text-muted">Sudah melewati batas</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu 4: Total Penjualan Hari Ini -->
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-3 bg-success bg-opacity-10 text-success p-3 me-3">
+                            <i class="bi bi-cash-stack fs-2"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Penjualan Hari Ini</span>
+                            <h2 class="h4 fw-bold mb-0 text-success">
+                                <span th:text="${'Rp ' + #numbers.formatDecimal(penjualanHariIni, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
+                            </h2>
+                            <small class="text-muted">Total pendapatan hari ini</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bagian Pintasan Menu Cepat -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="card-title fw-bold mb-0">
+                    <i class="bi bi-lightning-charge text-warning me-2"></i>Akses Cepat
+                </h5>
+            </div>
+            <div class="card-body pt-0">
+                <div class="row g-2 g-md-3">
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <a th:href="@{/penjualan/baru}" class="btn btn-outline-success w-100 text-start p-3 h-100">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="bi bi-cart-plus fs-4 me-2 text-success"></i>
+                                <strong class="fs-6">Penjualan Kasir Baru</strong>
+                            </div>
+                            <div class="small text-muted">Layani transaksi penjualan ke pelanggan</div>
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <a th:href="@{/obat}" class="btn btn-outline-primary w-100 text-start p-3 h-100">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="bi bi-capsule fs-4 me-2 text-primary"></i>
+                                <strong class="fs-6">Kelola Master Obat</strong>
+                            </div>
+                            <div class="small text-muted">Cek katalog, harga, dan stok seluruh obat</div>
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <a th:href="@{/pembelian/baru}" class="btn btn-outline-info w-100 text-start p-3 h-100 text-dark">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="bi bi-box-arrow-in-down fs-4 me-2 text-info"></i>
+                                <strong class="fs-6">Catat Pembelian Obat</strong>
+                            </div>
+                            <div class="small text-muted">Input faktur pengadaan dari supplier</div>
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <a th:href="@{/laporan/penjualan}" class="btn btn-outline-secondary w-100 text-start p-3 h-100">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="bi bi-file-earmark-bar-graph fs-4 me-2 text-secondary"></i>
+                                <strong class="fs-6">Laporan Penjualan</strong>
+                            </div>
+                            <div class="small text-muted">Rekap pendapatan dan rincian transaksi</div>
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <a th:href="@{/laporan/stok(filter='kadaluarsa')}" class="btn btn-outline-danger w-100 text-start p-3 h-100">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="bi bi-exclamation-triangle fs-4 me-2 text-danger"></i>
+                                <strong class="fs-6">Monitoring Kadaluarsa</strong>
+                            </div>
+                            <div class="small text-muted">Pantau obat yang sudah melewati batas</div>
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <a th:href="@{/laporan/laba}" class="btn btn-outline-dark w-100 text-start p-3 h-100">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="bi bi-cash-stack fs-4 me-2 text-success"></i>
+                                <strong class="fs-6">Laporan Laba Bersih</strong>
+                            </div>
+                            <div class="small text-muted">Analisis margin dan keuntungan toko obat</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

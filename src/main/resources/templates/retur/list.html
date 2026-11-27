@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title>Retur Obat ke Supplier - Toko Obat</title>
+</head>
+<body>
+    <div id="content">
+        <!-- Header Halaman dan Tombol Retur Baru -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Riwayat Retur Obat</h1>
+                <p class="text-muted mb-0">Catatan pengembalian obat rusak atau kadaluarsa kembali ke pihak supplier.</p>
+            </div>
+            <div>
+                <a th:href="@{/retur/baru}" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-arrow-return-left me-1"></i> Transaksi Retur Baru
+                </a>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-x-circle-fill me-2"></i>
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Kartu Filter dan Tabel Retur -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <form th:action="@{/retur}" method="get" class="row g-2 align-items-center">
+                    <div class="col-12 col-sm-auto">
+                        <label class="col-form-label fw-semibold small">Dari:</label>
+                        <input type="date" name="tglMulai" th:value="${tglMulai}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12 col-sm-auto">
+                        <label class="col-form-label fw-semibold small">Sampai:</label>
+                        <input type="date" name="tglSelesai" th:value="${tglSelesai}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12 col-sm-auto d-flex gap-2 align-self-end mt-2 mt-sm-0">
+                        <button type="submit" class="btn btn-sm btn-outline-primary flex-grow-1 flex-sm-grow-0">
+                            <i class="bi bi-funnel me-1"></i> Filter
+                        </button>
+                        <a th:if="${tglMulai != null or tglSelesai != null}" th:href="@{/retur}"
+                           class="btn btn-sm btn-outline-secondary flex-grow-1 flex-sm-grow-0">
+                            Reset
+                        </a>
+                    </div>
+                    <div class="col-12 col-md text-md-end text-muted small mt-2 mt-md-0" th:if="${daftarRetur != null}">
+                        Total <strong th:text="${#lists.size(daftarRetur)}">0</strong> retur
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tampilan Mobile: Kartu Bertumpuk (< 768px) -->
+            <div class="d-md-none p-3">
+                <div th:each="r : ${daftarRetur}" class="mobile-data-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <a th:href="@{/retur/{no}(no=${r.noRetur})}"
+                           class="fw-bold text-danger font-monospace fs-6 text-decoration-none"
+                           th:text="${r.noRetur}"></a>
+                        <span class="badge bg-light text-dark border"
+                              th:text="${#temporals.format(r.tglRetur, 'dd-MM-yyyy')}"></span>
+                    </div>
+                    <div class="card-row">
+                        <span class="card-label">Supplier</span>
+                        <span class="card-value" th:text="${r.supplier != null ? r.supplier.namaSupplier : '-'}"></span>
+                    </div>
+                    <div class="card-row">
+                        <span class="card-label">Alasan</span>
+                        <span class="card-value">
+                            <span class="badge bg-warning text-dark fw-normal" th:text="${r.keterangan ?: '-'}"></span>
+                        </span>
+                    </div>
+                    <div class="d-flex gap-2 mt-3 pt-2 border-top">
+                        <a th:href="@{/retur/{no}(no=${r.noRetur})}" class="btn btn-outline-info flex-grow-1">
+                            <i class="bi bi-eye me-1"></i> Detail Retur
+                        </a>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(daftarRetur)}" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    Belum ada catatan transaksi retur obat ke supplier.
+                </div>
+            </div>
+
+            <!-- Tampilan Desktop & Tablet: Tabel Tradisional (>= 768px) -->
+            <div class="card-body p-0 d-none d-md-block">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>No. Retur</th>
+                                <th>Tanggal</th>
+                                <th>Supplier</th>
+                                <th>Keterangan Alasan</th>
+                                <th class="text-center" style="width: 120px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${daftarRetur}">
+                                <td>
+                                    <a th:href="@{/retur/{no}(no=${r.noRetur})}"
+                                       class="fw-bold text-decoration-none"
+                                       th:text="${r.noRetur}">
+                                    </a>
+                                </td>
+                                <td th:text="${#temporals.format(r.tglRetur, 'dd-MM-yyyy')}"></td>
+                                <td th:text="${r.supplier != null ? r.supplier.namaSupplier : '-'}"></td>
+                                <td>
+                                    <span class="badge bg-light text-dark border fw-normal" th:text="${r.keterangan ?: '-'}"></span>
+                                </td>
+                                <td class="text-center">
+                                    <a th:href="@{/retur/{no}(no=${r.noRetur})}"
+                                       class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-eye"></i> Detail
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(daftarRetur)}">
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    Belum ada catatan transaksi retur obat ke supplier.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

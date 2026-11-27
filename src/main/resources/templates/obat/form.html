@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title th:text="${isEdit} ? 'Ubah Data Obat - Toko Obat' : 'Tambah Obat Baru - Toko Obat'">Form Obat</title>
+</head>
+<body>
+    <div id="content">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Navigasi Kembali -->
+                <div class="mb-3">
+                    <a th:href="@{/obat}" class="text-decoration-none text-muted">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Obat
+                    </a>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h2 class="h4 fw-bold mb-1" th:text="${isEdit} ? 'Ubah Data Obat' : 'Tambah Obat Baru'">Form Obat</h2>
+                        <p class="text-muted small mb-0">Isi data obat dengan lengkap dan benar.</p>
+                    </div>
+
+                    <div class="card-body pt-0">
+                        <form th:action="${isEdit} ? @{/obat/ubah/{id}(id=${obat.idObat})} : @{/obat/tambah}"
+                              th:object="${obat}" method="post" novalidate>
+
+                            <!-- ID Obat -->
+                            <div class="mb-3">
+                                <label for="idObat" class="form-label fw-semibold">
+                                    ID Obat <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="idObat" th:field="*{idObat}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('idObat')} ? 'is-invalid' : ''"
+                                       th:readonly="${isEdit}"
+                                       maxlength="10"
+                                       placeholder="Contoh: OBT001">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('idObat')}" th:errors="*{idObat}"></div>
+                                <div class="form-text" th:if="${isEdit}">ID obat bersifat tetap dan tidak dapat diubah.</div>
+                                <div class="form-text" th:unless="${isEdit}">Maksimal 10 karakter (harus unik).</div>
+                            </div>
+
+                            <!-- Nama Obat -->
+                            <div class="mb-3">
+                                <label for="namaObat" class="form-label fw-semibold">
+                                    Nama Obat <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="namaObat" th:field="*{namaObat}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('namaObat')} ? 'is-invalid' : ''"
+                                       maxlength="100"
+                                       placeholder="Contoh: Paracetamol 500mg">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('namaObat')}" th:errors="*{namaObat}"></div>
+                            </div>
+
+                            <!-- Kategori & Satuan -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="kategori" class="form-label fw-semibold">Kategori</label>
+                                    <input type="text" id="kategori" th:field="*{kategori}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('kategori')} ? 'is-invalid' : ''"
+                                           maxlength="50"
+                                           placeholder="Contoh: Analgesik, Antibiotik">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('kategori')}" th:errors="*{kategori}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="satuan" class="form-label fw-semibold">Satuan</label>
+                                    <input type="text" id="satuan" th:field="*{satuan}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('satuan')} ? 'is-invalid' : ''"
+                                           maxlength="20"
+                                           placeholder="Contoh: Tablet, Botol, Strip, Tube">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('satuan')}" th:errors="*{satuan}"></div>
+                                </div>
+                            </div>
+
+                            <!-- Harga Beli & Harga Jual -->
+                            <div class="row g-3 mb-2">
+                                <div class="col-md-6">
+                                    <label for="hargaBeli" class="form-label fw-semibold">
+                                        Harga Beli (Rp) <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" step="0.01" min="0" inputmode="decimal" id="hargaBeli" th:field="*{hargaBeli}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('hargaBeli')} ? 'is-invalid' : ''"
+                                           placeholder="0.00">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('hargaBeli')}" th:errors="*{hargaBeli}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="hargaJual" class="form-label fw-semibold">
+                                        Harga Jual (Rp) <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" step="0.01" min="0" inputmode="decimal" id="hargaJual" th:field="*{hargaJual}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('hargaJual')} ? 'is-invalid' : ''"
+                                           placeholder="0.00">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('hargaJual')}" th:errors="*{hargaJual}"></div>
+                                </div>
+                            </div>
+
+                            <!-- Peringatan Harga Jual < Harga Beli (Client-side Alert) -->
+                            <div id="alertPeringatanHarga" class="alert alert-warning py-2 mb-3 d-none" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                <strong>Perhatian:</strong> Harga jual lebih rendah dari harga beli!
+                            </div>
+
+                            <!-- Stok & Tanggal Kadaluarsa -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label for="stok" class="form-label fw-semibold">
+                                        Stok <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" min="0" inputmode="numeric" id="stok" th:field="*{stok}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('stok')} ? 'is-invalid' : ''"
+                                           placeholder="0">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('stok')}" th:errors="*{stok}"></div>
+                                    <div class="form-text">Stok &le; 10 unit akan ditandai dengan badge peringatan kuning.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="tglKadaluarsa" class="form-label fw-semibold">
+                                        Tanggal Kadaluarsa <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="date" id="tglKadaluarsa" th:field="*{tglKadaluarsa}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('tglKadaluarsa')} ? 'is-invalid' : ''">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('tglKadaluarsa')}" th:errors="*{tglKadaluarsa}"></div>
+                                </div>
+                            </div>
+
+                            <!-- Tombol Aksi Simpan & Batal (Responsif Mobile) -->
+                            <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 border-top pt-3">
+                                <a th:href="@{/obat}" class="btn btn-outline-secondary px-4 w-100 w-sm-auto order-2 order-sm-1">Batal</a>
+                                <button type="submit" class="btn btn-primary px-4 w-100 w-sm-auto order-1 order-sm-2">
+                                    <i class="bi bi-save me-1"></i>
+                                    <span th:text="${isEdit} ? 'Simpan Perubahan' : 'Simpan Obat'">Simpan</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Script deteksi harga jual < harga beli secara real-time -->
+        <script>
+            function periksaHarga() {
+                const beli = parseFloat(document.getElementById('hargaBeli').value);
+                const jual = parseFloat(document.getElementById('hargaJual').value);
+                const alertEl = document.getElementById('alertPeringatanHarga');
+                if (!isNaN(beli) && !isNaN(jual) && jual > 0 && jual < beli) {
+                    alertEl.classList.remove('d-none');
+                } else {
+                    alertEl.classList.add('d-none');
+                }
+            }
+
+            document.getElementById('hargaBeli').addEventListener('input', periksaHarga);
+            document.getElementById('hargaJual').addEventListener('input', periksaHarga);
+            window.addEventListener('DOMContentLoaded', periksaHarga);
+        </script>
+    </div>
+</body>
+</html>

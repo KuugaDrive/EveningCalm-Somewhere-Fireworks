@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Toko Obat - Stylesheet Responsif Terpusat (app.css)
+   Mendukung Mobile-First (360px - 430px), Tablet (768px), & Desktop (1280px)
+   ========================================================================== */
+
+/* 1. Pengaturan Dasar & Pencegahan Horizontal Scroll */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 2. Standar Ukuran Touch Target Nyaman di Mobile (Minimal 44px) */
+.btn,
+.form-control,
+.form-select,
+.input-group-text,
+.nav-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.btn {
+    justify-content: center;
+    font-weight: 500;
+}
+
+.btn-sm {
+    min-height: 38px;
+    padding: 0.375rem 0.75rem;
+}
+
+/* Navbar mobile touch friendly */
+.navbar-nav .nav-link {
+    padding: 0.65rem 1rem;
+    font-size: 1.05rem;
+}
+
+.dropdown-menu .dropdown-item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.95rem;
+}
+
+/* 3. Kartu Data Mobile untuk Tabel Bertumpuk (< 768px) */
+.mobile-data-card {
+    border-radius: 0.75rem;
+    border: 1px solid #e9ecef;
+    background-color: #ffffff;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.05);
+    padding: 1rem;
+    margin-bottom: 0.85rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mobile-data-card:active {
+    background-color: #f8f9fa;
+}
+
+.mobile-data-card .card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed #f1f3f5;
+    font-size: 0.9rem;
+}
+
+.mobile-data-card .card-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.mobile-data-card .card-label {
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.mobile-data-card .card-value {
+    font-weight: 600;
+    color: #212529;
+    text-align: right;
+}
+
+/* 4. Baris Detail Dinamis Transaksi di Mobile (< 768px) */
+@media (max-width: 767.98px) {
+    .table-dynamic-card thead {
+        display: none !important;
+    }
+    .table-dynamic-card,
+    .table-dynamic-card tbody,
+    .table-dynamic-card tr.baris-detail {
+        display: block !important;
+        width: 100% !important;
+    }
+    .table-dynamic-card tr.baris-detail {
+        background: #ffffff !important;
+        border: 1px solid #dee2e6 !important;
+        border-radius: 0.75rem !important;
+        padding: 1rem !important;
+        margin-bottom: 1rem !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04) !important;
+        position: relative !important;
+    }
+    .table-dynamic-card td {
+        display: block !important;
+        width: 100% !important;
+        border: none !important;
+        padding: 0.35rem 0 !important;
+        text-align: left !important;
+    }
+    .table-dynamic-card tfoot {
+        display: none !important;
+    }
+}
+
+/* 5. Sticky Bottom Bar Total Bayar di Layar Mobile (< 768px) */
+@media (max-width: 767.98px) {
+    .sticky-total-mobile {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+        padding: 0.85rem 1rem;
+        z-index: 1030;
+        border-top: 1px solid #dee2e6;
+    }
+
+    /* Beri ruang bawah pada body/form agar tidak tertutup sticky bar */
+    .has-sticky-bottom {
+        padding-bottom: 95px !important;
+    }
+
+    /* Tombol cetak & ekspor di laporan agar nyaman disusun vertikal */
+    .mobile-stack-btn {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .mobile-stack-btn .btn {
+        width: 100%;
+    }
+}
+
+/* 6. Aturan Cetak (@media print) yang Aman */
+@media print {
+    nav, footer, .no-print, .d-print-none, .sticky-total-mobile, .btn, form {
+        display: none !important;
+    }
+    body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+    }
+    main {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    .table {
+        width: 100% !important;
+    }
+}
