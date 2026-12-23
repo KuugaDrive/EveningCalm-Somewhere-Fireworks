@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
+<head>
+    <title th:text="'Pasokan Supplier - ' + ${supplier.namaSupplier} + ' - Toko Obat'">Pasokan Supplier</title>
+</head>
+<body>
+    <div id="content">
+        <!-- Navigasi Kembali -->
+        <div class="mb-2">
+            <a th:href="@{/supplier}" class="text-decoration-none text-muted small fw-medium">
+                <i class="bi bi-arrow-left me-1"></i> Kembali ke daftar supplier
+            </a>
+        </div>
+
+        <!-- Header Supplier -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-end mb-4 gap-3">
+            <div>
+                <div class="page-eyebrow">Data Pasokan &amp; Kedaluwarsa Batch</div>
+                <h1 class="page-title" th:text="${supplier.namaSupplier}">PT Kimia Farma</h1>
+                <p class="page-subtitle">
+                    <span class="font-monospace fw-semibold text-emerald" th:text="${supplier.idSupplier}">SUP001</span>
+                    &middot;
+                    <span th:text="${supplier.noTelp ?: '-'}">-</span>
+                    &middot;
+                    <span th:text="${supplier.alamat ?: '-'}">-</span>
+                </p>
+            </div>
+            <a th:href="@{/pembelian/baru}" class="btn btn-primary px-3">
+                <i class="bi bi-plus-lg me-1"></i> Pembelian Baru
+            </a>
+        </div>
+
+        <!-- Flash Message -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div class="row g-4 align-items-start">
+            <!-- Kiri: Daftar Batch Pasokan Supplier -->
+            <div class="col-12 col-lg-8">
+                <div class="ui-card">
+                    <div class="d-flex justify-content-between align-items-center p-4 pb-3 border-bottom">
+                        <div>
+                            <h2 class="h6 fw-bold mb-1">Batch pasokan dari supplier ini</h2>
+                            <p class="text-muted small mb-0">Tanggal kedaluwarsa melekat pada setiap batch pasokan barang.</p>
+                        </div>
+                        <span class="pill-badge pill-emerald" th:text="${#lists.size(daftarPasokan) + ' batch'}">0 batch</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-clean table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">ID Pasokan</th>
+                                    <th>Obat</th>
+                                    <th>Tgl Masuk</th>
+                                    <th>Kadaluarsa</th>
+                                    <th class="text-center">Stok Sisa</th>
+                                    <th class="pe-4 text-end">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="ps : ${daftarPasokan}">
+                                    <td class="ps-4">
+                                        <div class="font-monospace fw-semibold text-emerald" th:text="${ps.idPasokan}">PAS001</div>
+                                        <div class="text-muted" style="font-size:0.75rem;" th:text="${ps.noBatch ?: '-'}">BTH</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-dark" th:text="${ps.obat.namaObat}">Paracetamol</div>
+                                        <div class="text-muted font-monospace" style="font-size:0.75rem;" th:text="${ps.obat.idObat}">OBT001</div>
+                                    </td>
+                                    <td class="text-muted" th:text="${#temporals.format(ps.tglMasuk, 'dd MMM yyyy')}">-</td>
+                                    <td>
+                                        <span th:text="${#temporals.format(ps.tglKadaluarsa, 'dd MMM yyyy')}"
+                                              th:classappend="${!ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now())} ? 'text-danger fw-semibold' : ''"></span>
+                                    </td>
+                                    <td class="text-center fw-bold" th:text="${ps.stokSisa + ' / ' + ps.jumlahAwal}">10 / 10</td>
+                                    <td class="pe-4 text-end">
+                                        <span th:if="${ps.stokSisa <= 0}" class="pill-badge pill-neutral">Habis</span>
+                                        <span th:if="${ps.stokSisa > 0 and !ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now())}"
+                                              class="pill-badge pill-danger">Kadaluarsa</span>
+                                        <span th:if="${ps.stokSisa > 0 and ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now()) and !ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now().plusDays(90))}"
+                                              class="pill-badge pill-amber">Hampir Kadaluarsa</span>
+                                        <span th:if="${ps.stokSisa > 0 and ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now().plusDays(90))}"
+                                              class="pill-badge pill-emerald">Aman</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(daftarPasokan)}">
+                                    <td colspan="6" class="text-center text-muted py-5">
+                                        Belum ada data batch pasokan dari supplier ini.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kanan: Form Catat Batch Pasokan Langsung -->
+            <div class="col-12 col-lg-4">
+                <div class="ui-card p-4">
+                    <h2 class="h6 fw-bold mb-1">Tambah Batch Pasokan</h2>
+                    <p class="text-muted small mb-3">Catat stok masuk langsung beserta tanggal kadaluarsa batch.</p>
+
+                    <form th:action="@{/supplier/{id}/pasokan(id=${supplier.idSupplier})}"
+                          th:object="${pasokanForm}" method="post" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label small text-muted fw-medium">ID Pasokan (Otomatis)</label>
+                            <input type="text" class="form-control font-monospace fw-semibold" th:field="*{idPasokan}" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-muted fw-medium">Pilih Obat <span class="text-danger">*</span></label>
+                            <select class="form-select" th:field="*{idObat}"
+                                    th:classappend="${#fields.hasErrors('idObat')} ? 'is-invalid' : ''" required>
+                                <option value="">-- Pilih obat --</option>
+                                <option th:each="o : ${daftarObat}"
+                                        th:value="${o.idObat}"
+                                        th:text="${o.idObat + ' · ' + o.namaObat}">
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('idObat')}" th:errors="*{idObat}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-muted fw-medium">Nomor Batch (Opsional)</label>
+                            <input type="text" class="form-control" th:field="*{noBatch}" placeholder="Otomatis jika dikosongkan">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small text-muted fw-medium">Tgl Masuk <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" th:field="*{tglMasuk}" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted fw-medium">Kadaluarsa <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" th:field="*{tglKadaluarsa}"
+                                       th:classappend="${#fields.hasErrors('tglKadaluarsa')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('tglKadaluarsa')}" th:errors="*{tglKadaluarsa}"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-muted fw-medium">Jumlah Stok <span class="text-danger">*</span></label>
+                            <input type="number" min="1" inputmode="numeric" class="form-control" th:field="*{jumlah}"
+                                   th:classappend="${#fields.hasErrors('jumlah')} ? 'is-invalid' : ''" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('jumlah')}" th:errors="*{jumlah}"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Simpan Batch Pasokan</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

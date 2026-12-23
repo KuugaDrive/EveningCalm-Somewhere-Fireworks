@@ -1,140 +1,146 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::content})}">
 <head>
-    <title>Laporan Laba - Toko Obat</title>
+    <title>Laporan Laba Bersih - Toko Obat</title>
 </head>
 <body>
 <div th:fragment="content">
 
     <!-- Header Halaman & Tombol Aksi -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3 gap-2">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-end mb-4 gap-3">
         <div>
-            <h3 class="fw-bold mb-0 text-primary">
-                <i class="bi bi-cash-stack me-2"></i> Laporan Laba Bersih
-            </h3>
-            <p class="text-muted small mb-0">Analisis margin penjualan per transaksi obat bersumber dari view database</p>
+            <div class="page-eyebrow">Laporan &amp; Analisis</div>
+            <h1 class="page-title">Laporan Laba Bersih</h1>
+            <p class="page-subtitle">Analisis pendapatan, modal, dan margin penjualan obat.</p>
         </div>
         <div class="no-print d-flex flex-column flex-sm-row gap-2 w-100 w-md-auto">
-            <button type="button" class="btn btn-outline-secondary w-100 w-sm-auto" onclick="window.print()">
-                <i class="bi bi-printer me-1"></i> Cetak
+            <button type="button" class="btn btn-soft-neutral px-3 w-100 w-sm-auto" onclick="window.print()">
+                Cetak
             </button>
-            <a th:href="@{/laporan/laba/csv(tglMulai=${tglMulai}, tglSelesai=${tglSelesai})}" class="btn btn-success w-100 w-sm-auto">
-                <i class="bi bi-file-earmark-excel me-1"></i> Unduh CSV
+            <a th:href="@{/laporan/laba/csv(tglMulai=${tglMulai}, tglSelesai=${tglSelesai})}" class="btn btn-primary px-3 w-100 w-sm-auto">
+                <i class="bi bi-arrow-down me-1"></i> Unduh CSV
             </a>
         </div>
     </div>
 
     <!-- Filter Form (disembunyikan saat cetak) -->
-    <div class="card shadow-sm border-0 mb-4 no-print">
-        <div class="card-body">
-            <form th:action="@{/laporan/laba}" method="get" class="row g-2 g-md-3 align-items-end">
-                <div class="col-12 col-md-4">
-                    <label for="tglMulai" class="form-label small fw-semibold">Tanggal Mulai</label>
-                    <input type="date" class="form-control" id="tglMulai" name="tglMulai" th:value="${tglMulai}">
-                </div>
-                <div class="col-12 col-md-4">
-                    <label for="tglSelesai" class="form-label small fw-semibold">Tanggal Selesai</label>
-                    <input type="date" class="form-control" id="tglSelesai" name="tglSelesai" th:value="${tglSelesai}">
-                </div>
-                <div class="col-12 col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary flex-grow-1">
-                        <i class="bi bi-filter me-1"></i> Filter
-                    </button>
-                    <a th:href="@{/laporan/laba}" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
-                    </a>
-                </div>
-            </form>
-        </div>
+    <div class="ui-card p-4 mb-4 no-print">
+        <form th:action="@{/laporan/laba}" method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-4">
+                <label for="tglMulai" class="form-label small text-muted fw-medium">Tanggal mulai</label>
+                <input type="date" class="form-control" id="tglMulai" name="tglMulai" th:value="${tglMulai}">
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="tglSelesai" class="form-label small text-muted fw-medium">Tanggal selesai</label>
+                <input type="date" class="form-control" id="tglSelesai" name="tglSelesai" th:value="${tglSelesai}">
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Terapkan filter</button>
+                <a th:href="@{/laporan/laba}" class="btn btn-soft-neutral px-3">Reset</a>
+            </div>
+        </form>
     </div>
 
-    <!-- Info Periode -->
-    <div class="mb-2 text-muted small" th:if="${tglMulai != null or tglSelesai != null}">
-        Periode:
-        <span class="fw-semibold" th:text="${tglMulai != null ? #temporals.format(tglMulai, 'dd/MM/yyyy') : 'Awal'}"></span>
-        s.d.
-        <span class="fw-semibold" th:text="${tglSelesai != null ? #temporals.format(tglSelesai, 'dd/MM/yyyy') : 'Sekarang'}"></span>
+    <!-- 3 Kartu Ringkasan Di Atas Tabel -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="ui-card p-4 h-100">
+                <div class="text-muted small fw-medium mb-2">Total pendapatan</div>
+                <div class="fs-3 fw-bold text-dark mb-1"
+                     th:text="'Rp ' + ${#numbers.formatDecimal(totalPendapatan, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+                <div class="text-muted" style="font-size:0.78rem;">Akumulasi penjualan periode ini</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="ui-card p-4 h-100">
+                <div class="text-muted small fw-medium mb-2">Total modal (HPP)</div>
+                <div class="fs-3 fw-bold text-dark mb-1"
+                     th:text="'Rp ' + ${#numbers.formatDecimal(totalModal, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+                <div class="text-muted" style="font-size:0.78rem;">Harga pokok obat yang terjual</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="rounded-4 p-4 h-100 bg-emerald text-white">
+                <div class="small fw-medium opacity-75 mb-2">Total laba bersih</div>
+                <div class="fs-3 fw-bold mb-1"
+                     th:text="'Rp ' + ${#numbers.formatDecimal(totalLaba, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+                <div class="opacity-75" style="font-size:0.78rem;">
+                    Margin laba bersih <span th:text="${#numbers.formatDecimal(marginPersen ?: 0, 1, 'POINT', 2, 'COMMA')}">0,00</span>%
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Tabel Data Laporan Laba -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="ps-3">No. Faktur</th>
-                            <th>Tanggal</th>
-                            <th>Nama Obat</th>
-                            <th class="text-center">Jumlah</th>
-                            <th class="text-end">Total Pendapatan</th>
-                            <th class="text-end">Total Modal (HPP)</th>
-                            <th class="text-end pe-3">Laba Bersih</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="row : ${dataList}">
-                            <td class="ps-3 fw-semibold text-primary" th:text="${row.noFaktur}">JL-20261127-001</td>
-                            <td th:text="${row.tanggal != null ? #temporals.format(row.tanggal, 'dd/MM/yyyy') : '-'}">27/11/2026</td>
-                            <td th:text="${row.namaObat}">Paracetamol</td>
-                            <td class="text-center" th:text="${row.jumlahTerjual}">5</td>
-                            <td class="text-end" th:text="'Rp ' + ${#numbers.formatDecimal(row.totalPendapatan, 0, 'POINT', 0, 'COMMA')}">Rp 25.000</td>
-                            <td class="text-end text-muted" th:text="'Rp ' + ${#numbers.formatDecimal(row.totalModalHpp, 0, 'POINT', 0, 'COMMA')}">Rp 15.000</td>
-                            <td class="text-end pe-3 fw-bold text-success" th:text="'Rp ' + ${#numbers.formatDecimal(row.labaBersih, 0, 'POINT', 0, 'COMMA')}">Rp 10.000</td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(dataList)}">
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                <i class="bi bi-inbox fs-3 d-block mb-1"></i>
-                                Tidak ada data laba untuk periode yang dipilih.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+    <div class="ui-card mb-3">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center p-4 pb-3 gap-2">
+            <div>
+                <h2 class="h6 fw-bold mb-1">Rincian laba penjualan</h2>
+                <p class="text-muted small mb-0">
+                    <span th:if="${tglMulai != null or tglSelesai != null}">
+                        Periode
+                        <span th:text="${tglMulai != null ? #temporals.format(tglMulai, 'dd MMMM yyyy') : 'Awal'}"></span>
+                        &ndash;
+                        <span th:text="${tglSelesai != null ? #temporals.format(tglSelesai, 'dd MMMM yyyy') : 'Sekarang'}"></span>
+                        &middot;
+                    </span>
+                    <span th:if="${tglMulai == null and tglSelesai == null}">Semua periode &middot; </span>
+                    <span th:text="${jumlahFaktur ?: 0}">0</span> faktur penjualan
+                </p>
             </div>
+            <span class="pill-badge pill-emerald" th:text="${(dataList != null ? #lists.size(dataList) : 0) + ' rincian'}">0 rincian</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-clean table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">No. faktur</th>
+                        <th>Tanggal</th>
+                        <th>Nama obat</th>
+                        <th class="text-center">Jumlah</th>
+                        <th class="text-end">Pendapatan</th>
+                        <th class="text-end">Modal (HPP)</th>
+                        <th class="text-end pe-4">Laba bersih</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${dataList}">
+                        <td class="ps-4">
+                            <a th:href="@{/penjualan/{no}(no=${row.noFaktur})}"
+                               class="fw-semibold text-emerald text-decoration-none font-monospace"
+                               th:text="${row.noFaktur}">JL-20261127-001</a>
+                        </td>
+                        <td class="text-muted" th:text="${row.tanggal != null ? #temporals.format(row.tanggal, 'dd MMM yyyy') : '-'}">27 Nov 2026</td>
+                        <td class="fw-semibold text-dark" th:text="${row.namaObat}">Paracetamol</td>
+                        <td class="text-center text-muted" th:text="${row.jumlahTerjual}">5</td>
+                        <td class="text-end" th:text="'Rp ' + ${#numbers.formatDecimal(row.totalPendapatan, 0, 'POINT', 0, 'COMMA')}">Rp 25.000</td>
+                        <td class="text-end text-muted" th:text="'Rp ' + ${#numbers.formatDecimal(row.totalModalHpp, 0, 'POINT', 0, 'COMMA')}">Rp 15.000</td>
+                        <td class="text-end pe-4 fw-bold text-emerald" th:text="'Rp ' + ${#numbers.formatDecimal(row.labaBersih, 0, 'POINT', 0, 'COMMA')}">Rp 10.000</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(dataList)}">
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                            Tidak ada data laba untuk periode yang dipilih.
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot th:if="${!#lists.isEmpty(dataList)}">
+                    <tr class="fw-bold">
+                        <td colspan="3" class="ps-4 text-dark">Total periode ini</td>
+                        <td class="text-center text-dark" th:text="${totalJumlah ?: 0}">0</td>
+                        <td class="text-end text-dark" th:text="'Rp ' + ${#numbers.formatDecimal(totalPendapatan, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+                        <td class="text-end text-dark" th:text="'Rp ' + ${#numbers.formatDecimal(totalModal, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+                        <td class="text-end pe-4 text-emerald" th:text="'Rp ' + ${#numbers.formatDecimal(totalLaba, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+                    </tr>
+                </tfoot>
+            </table>
         </div>
     </div>
 
-    <!-- Ringkasan Total Pendapatan, Modal, dan Laba di Bawah Tabel -->
-    <div class="row g-3">
-        <div class="col-12 col-md-4">
-            <div class="card border-0 shadow-sm bg-primary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="text-white-50 small text-uppercase fw-semibold">Total Pendapatan</div>
-                            <h4 class="fw-bold mb-0 mt-1" th:text="'Rp ' + ${#numbers.formatDecimal(totalPendapatan, 0, 'POINT', 0, 'COMMA')}">Rp 0</h4>
-                        </div>
-                        <i class="bi bi-wallet2 fs-2 opacity-50"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="card border-0 shadow-sm bg-secondary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="text-white-50 small text-uppercase fw-semibold">Total Modal (HPP)</div>
-                            <h4 class="fw-bold mb-0 mt-1" th:text="'Rp ' + ${#numbers.formatDecimal(totalModal, 0, 'POINT', 0, 'COMMA')}">Rp 0</h4>
-                        </div>
-                        <i class="bi bi-box-seam fs-2 opacity-50"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="card border-0 shadow-sm bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="text-white-50 small text-uppercase fw-semibold">Total Laba Bersih</div>
-                            <h4 class="fw-bold mb-0 mt-1" th:text="'Rp ' + ${#numbers.formatDecimal(totalLaba, 0, 'POINT', 0, 'COMMA')}">Rp 0</h4>
-                        </div>
-                        <i class="bi bi-cash-coin fs-2 opacity-50"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="d-flex flex-column flex-sm-row justify-content-between text-muted small">
+        <span>Laba bersih = Total pendapatan &minus; Total modal (HPP).</span>
+        <span>Bersumber dari view database <code>v_laporan_laba</code></span>
     </div>
 
 </div>

@@ -13,9 +13,8 @@ import jakarta.validation.constraints.Size;
 public class Supplier {
 
     @Id
-    @Column(name = "id_supplier", length = 10)
-    @NotBlank(message = "ID supplier tidak boleh kosong")
-    @Size(max = 10, message = "ID supplier maksimal 10 karakter")
+    @Column(name = "id_supplier", length = 20)
+    @Size(max = 20, message = "ID supplier maksimal 20 karakter")
     private String idSupplier;
 
     @Column(name = "nama_supplier", length = 100, nullable = false)

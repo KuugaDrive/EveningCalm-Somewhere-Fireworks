@@ -10,35 +10,31 @@
             <div class="col-lg-8">
                 <!-- Navigasi Kembali -->
                 <div class="mb-3">
-                    <a th:href="@{/obat}" class="text-decoration-none text-muted">
+                    <a th:href="@{/obat}" class="text-decoration-none text-muted small fw-medium">
                         <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Obat
                     </a>
                 </div>
 
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white py-3 border-0">
+                <div class="ui-card mb-4">
+                    <div class="px-4 pt-4 pb-2">
+                        <div class="page-eyebrow">Master Data</div>
                         <h2 class="h4 fw-bold mb-1" th:text="${isEdit} ? 'Ubah Data Obat' : 'Tambah Obat Baru'">Form Obat</h2>
-                        <p class="text-muted small mb-0">Isi data obat dengan lengkap dan benar.</p>
+                        <p class="text-muted small mb-0">Isi informasi katalog, harga, dan stok obat dengan benar.</p>
                     </div>
 
-                    <div class="card-body pt-0">
+                    <div class="p-4 pt-3">
                         <form th:action="${isEdit} ? @{/obat/ubah/{id}(id=${obat.idObat})} : @{/obat/tambah}"
                               th:object="${obat}" method="post" novalidate>
 
-                            <!-- ID Obat -->
+                            <!-- ID Obat Otomatis (Selalu Read-only) -->
                             <div class="mb-3">
                                 <label for="idObat" class="form-label fw-semibold">
-                                    ID Obat <span class="text-danger">*</span>
+                                    ID Obat (Otomatis)
                                 </label>
                                 <input type="text" id="idObat" th:field="*{idObat}"
-                                       class="form-control"
-                                       th:classappend="${#fields.hasErrors('idObat')} ? 'is-invalid' : ''"
-                                       th:readonly="${isEdit}"
-                                       maxlength="10"
-                                       placeholder="Contoh: OBT001">
-                                <div class="invalid-feedback" th:if="${#fields.hasErrors('idObat')}" th:errors="*{idObat}"></div>
-                                <div class="form-text" th:if="${isEdit}">ID obat bersifat tetap dan tidak dapat diubah.</div>
-                                <div class="form-text" th:unless="${isEdit}">Maksimal 10 karakter (harus unik).</div>
+                                       class="form-control font-monospace fw-semibold"
+                                       readonly>
+                                <div class="form-text">Dibuat otomatis oleh sistem dengan pola OBT001, OBT002, dst.</div>
                             </div>
 
                             <!-- Nama Obat -->
@@ -100,39 +96,36 @@
                                 </div>
                             </div>
 
-                            <!-- Peringatan Harga Jual < Harga Beli (Client-side Alert) -->
+                            <!-- Peringatan Harga Jual < Harga Beli -->
                             <div id="alertPeringatanHarga" class="alert alert-warning py-2 mb-3 d-none" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill me-1"></i>
                                 <strong>Perhatian:</strong> Harga jual lebih rendah dari harga beli!
                             </div>
 
-                            <!-- Stok & Tanggal Kadaluarsa -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <label for="stok" class="form-label fw-semibold">
-                                        Stok <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="number" min="0" inputmode="numeric" id="stok" th:field="*{stok}"
-                                           class="form-control"
-                                           th:classappend="${#fields.hasErrors('stok')} ? 'is-invalid' : ''"
-                                           placeholder="0">
-                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('stok')}" th:errors="*{stok}"></div>
-                                    <div class="form-text">Stok &le; 10 unit akan ditandai dengan badge peringatan kuning.</div>
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="tglKadaluarsa" class="form-label fw-semibold">
-                                        Tanggal Kadaluarsa <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="date" id="tglKadaluarsa" th:field="*{tglKadaluarsa}"
-                                           class="form-control"
-                                           th:classappend="${#fields.hasErrors('tglKadaluarsa')} ? 'is-invalid' : ''">
-                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('tglKadaluarsa')}" th:errors="*{tglKadaluarsa}"></div>
+                            <!-- Stok -->
+                            <div class="mb-3">
+                                <label for="stok" class="form-label fw-semibold">
+                                    Stok <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" min="0" inputmode="numeric" id="stok" th:field="*{stok}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('stok')} ? 'is-invalid' : ''"
+                                       placeholder="0">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('stok')}" th:errors="*{stok}"></div>
+                                <div class="form-text">Stok &le; 10 unit ditandai peringatan menipis.</div>
+                            </div>
+
+                            <!-- Info Tanggal Kedaluwarsa per Batch Supplier -->
+                            <div class="bg-emerald-soft border rounded-3 p-3 mb-4 small" style="border-color:#d1e9e0 !important;">
+                                <div class="fw-bold text-emerald mb-1">Tanggal kedaluwarsa dikelola per pasokan supplier</div>
+                                <div class="text-muted">
+                                    Kedaluwarsa dicatat otomatis saat transaksi <strong>Pembelian</strong> atau langsung pada halaman <strong>Pasokan Supplier</strong>, bukan di master nama obat.
                                 </div>
                             </div>
 
-                            <!-- Tombol Aksi Simpan & Batal (Responsif Mobile) -->
+                            <!-- Tombol Aksi Simpan & Batal -->
                             <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 border-top pt-3">
-                                <a th:href="@{/obat}" class="btn btn-outline-secondary px-4 w-100 w-sm-auto order-2 order-sm-1">Batal</a>
+                                <a th:href="@{/obat}" class="btn btn-soft-neutral px-4 w-100 w-sm-auto order-2 order-sm-1">Batal</a>
                                 <button type="submit" class="btn btn-primary px-4 w-100 w-sm-auto order-1 order-sm-2">
                                     <i class="bi bi-save me-1"></i>
                                     <span th:text="${isEdit} ? 'Simpan Perubahan' : 'Simpan Obat'">Simpan</span>
@@ -141,10 +134,52 @@
                         </form>
                     </div>
                 </div>
+
+                <!-- Daftar Batch Pasokan Supplier untuk Obat ini (saat mode Ubah) -->
+                <div class="ui-card" th:if="${isEdit and daftarPasokanObat != null}">
+                    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="h6 fw-bold mb-0">Riwayat Batch &amp; Kedaluwarsa dari Supplier</h3>
+                            <p class="text-muted small mb-0">Sumber data kedaluwarsa aktif untuk obat ini</p>
+                        </div>
+                        <span class="pill-badge pill-emerald" th:text="${#lists.size(daftarPasokanObat) + ' batch'}">0 batch</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-clean mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">ID Pasokan</th>
+                                    <th>Supplier</th>
+                                    <th>Tgl Masuk</th>
+                                    <th>Kadaluarsa</th>
+                                    <th class="pe-4 text-end">Stok Sisa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="ps : ${daftarPasokanObat}">
+                                    <td class="ps-4 font-monospace fw-semibold text-emerald" th:text="${ps.idPasokan}">PAS001</td>
+                                    <td th:text="${ps.supplier.namaSupplier}">Supplier</td>
+                                    <td class="text-muted" th:text="${#temporals.format(ps.tglMasuk, 'dd MMM yyyy')}">-</td>
+                                    <td>
+                                        <span th:text="${#temporals.format(ps.tglKadaluarsa, 'dd MMM yyyy')}"
+                                              th:classappend="${!ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now())} ? 'text-danger fw-semibold' : ''"></span>
+                                        <span th:if="${!ps.tglKadaluarsa.isAfter(T(java.time.LocalDate).now())}"
+                                              class="pill-badge pill-danger ms-1">Kadaluarsa</span>
+                                    </td>
+                                    <td class="pe-4 text-end fw-bold" th:text="${ps.stokSisa}">0</td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(daftarPasokanObat)}">
+                                    <td colspan="5" class="text-center text-muted py-4 small">
+                                        Belum ada catatan batch pasokan dari supplier untuk obat ini.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Script deteksi harga jual < harga beli secara real-time -->
         <script>
             function periksaHarga() {
                 const beli = parseFloat(document.getElementById('hargaBeli').value);

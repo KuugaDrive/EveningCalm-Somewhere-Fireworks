@@ -11,6 +11,7 @@ public class LaporanPembelianDto {
     private BigDecimal hargaBeli;
     private Integer jumlah;
     private BigDecimal subtotal;
+    private LocalDate tglKadaluarsa;
 
     public String getNoFakturBeli() { return noFakturBeli; }
     public void setNoFakturBeli(String noFakturBeli) { this.noFakturBeli = noFakturBeli; }
@@ -32,4 +33,7 @@ public class LaporanPembelianDto {
 
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
+
+    public LocalDate getTglKadaluarsa() { return tglKadaluarsa; }
+    public void setTglKadaluarsa(LocalDate tglKadaluarsa) { this.tglKadaluarsa = tglKadaluarsa; }
 }

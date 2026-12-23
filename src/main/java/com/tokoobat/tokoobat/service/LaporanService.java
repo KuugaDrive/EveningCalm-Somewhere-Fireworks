@@ -58,7 +58,7 @@ public class LaporanService {
     // 2. Membaca view v_laporan_pembelian dengan filter rentang tanggal
     public List<LaporanPembelianDto> getLaporanPembelian(LocalDate tglMulai, LocalDate tglSelesai) {
         StringBuilder sql = new StringBuilder(
-                "SELECT no_faktur_beli, tanggal_beli, nama_supplier, nama_obat, harga_beli, jumlah, subtotal " +
+                "SELECT no_faktur_beli, tanggal_beli, nama_supplier, nama_obat, harga_beli, jumlah, subtotal, tgl_kadaluarsa " +
                 "FROM v_laporan_pembelian WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
 
@@ -82,18 +82,19 @@ public class LaporanService {
             dto.setHargaBeli(rs.getBigDecimal("harga_beli"));
             dto.setJumlah(rs.getInt("jumlah"));
             dto.setSubtotal(rs.getBigDecimal("subtotal"));
+            Date exp = rs.getDate("tgl_kadaluarsa");
+            dto.setTglKadaluarsa(exp != null ? exp.toLocalDate() : null);
             return dto;
         }, params.toArray());
     }
 
-    // 3. Membaca view v_laporan_stok_kadaluarsa dengan filter status
+    // 3. Membaca view v_laporan_stok_kadaluarsa (bersumber dari pasokan_supplier per batch)
     public List<LaporanStokDto> getLaporanStok(String filter) {
         StringBuilder sql = new StringBuilder(
-                "SELECT id_obat, nama_obat, kategori, stok_tersedia, tgl_kadaluarsa, status_kadaluarsa " +
+                "SELECT id_pasokan, id_obat, nama_obat, kategori, nama_supplier, no_batch, stok_tersedia, tgl_kadaluarsa, status_kadaluarsa " +
                 "FROM v_laporan_stok_kadaluarsa WHERE 1=1 ");
 
         if ("kadaluarsa".equalsIgnoreCase(filter)) {
-            // Menggunakan pembandingan tanggal langsung agar bebas dari konflik collation karakter
             sql.append("AND tgl_kadaluarsa <= CURDATE() ");
         } else if ("90hari".equalsIgnoreCase(filter)) {
             sql.append("AND tgl_kadaluarsa > CURDATE() AND tgl_kadaluarsa <= DATE_ADD(CURDATE(), INTERVAL 90 DAY) ");
@@ -102,9 +103,12 @@ public class LaporanService {
 
         return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> {
             LaporanStokDto dto = new LaporanStokDto();
+            dto.setIdPasokan(rs.getString("id_pasokan"));
             dto.setIdObat(rs.getString("id_obat"));
             dto.setNamaObat(rs.getString("nama_obat"));
             dto.setKategori(rs.getString("kategori"));
+            dto.setNamaSupplier(rs.getString("nama_supplier"));
+            dto.setNoBatch(rs.getString("no_batch"));
             dto.setStokTersedia(rs.getInt("stok_tersedia"));
             Date d = rs.getDate("tgl_kadaluarsa");
             dto.setTglKadaluarsa(d != null ? d.toLocalDate() : null);

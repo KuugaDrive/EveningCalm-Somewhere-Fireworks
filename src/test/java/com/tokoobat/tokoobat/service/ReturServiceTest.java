@@ -3,9 +3,11 @@ package com.tokoobat.tokoobat.service;
 import com.tokoobat.tokoobat.dto.DetailReturItem;
 import com.tokoobat.tokoobat.dto.ReturForm;
 import com.tokoobat.tokoobat.model.Obat;
+import com.tokoobat.tokoobat.model.PasokanSupplier;
 import com.tokoobat.tokoobat.model.ReturObat;
 import com.tokoobat.tokoobat.model.Supplier;
 import com.tokoobat.tokoobat.repository.ObatRepository;
+import com.tokoobat.tokoobat.repository.PasokanSupplierRepository;
 import com.tokoobat.tokoobat.repository.ReturRepository;
 import com.tokoobat.tokoobat.repository.SupplierRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +26,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,11 +40,15 @@ class ReturServiceTest {
     @Mock
     private SupplierRepository supplierRepository;
 
+    @Mock
+    private PasokanSupplierRepository pasokanRepository;
+
     @InjectMocks
     private ReturService returService;
 
     private Supplier supplier;
     private Obat obat;
+    private PasokanSupplier batchSupplier;
 
     @BeforeEach
     void setUp() {
@@ -55,10 +60,17 @@ class ReturServiceTest {
         obat.setIdObat("OBT001");
         obat.setNamaObat("Amoxicillin 500mg");
         obat.setStok(20);
+
+        batchSupplier = new PasokanSupplier();
+        batchSupplier.setIdPasokan("PAS001");
+        batchSupplier.setSupplier(supplier);
+        batchSupplier.setObat(obat);
+        batchSupplier.setStokSisa(20);
+        batchSupplier.setTglKadaluarsa(LocalDate.now().plusMonths(1));
     }
 
     @Test
-    @DisplayName("Retur berhasil: stok obat di apotek berkurang")
+    @DisplayName("Retur berhasil: ID otomatis RTR/DTR, stok obat & batch supplier berkurang")
     void testSimpan_Berhasil_StokBerkurang() {
         // Arrange
         ReturForm form = new ReturForm();
@@ -72,19 +84,25 @@ class ReturServiceTest {
         form.setItems(List.of(item));
 
         when(supplierRepository.findById("SUP001")).thenReturn(Optional.of(supplier));
-        when(returRepository.findNoReturByPrefix(anyString())).thenReturn(Collections.emptyList());
+        when(returRepository.findAllNoRetur()).thenReturn(Collections.emptyList());
+        when(returRepository.findAllDetailIds()).thenReturn(Collections.emptyList());
         when(obatRepository.findByIdForUpdate("OBT001")).thenReturn(Optional.of(obat));
+        when(pasokanRepository.findBatchUntukReturForUpdate("OBT001", "SUP001"))
+                .thenReturn(List.of(batchSupplier));
         when(returRepository.save(any(ReturObat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
         ReturObat hasil = returService.simpan(form);
 
-        // Assert: Stok berkurang dari 20 - 5 = 15
-        assertEquals(15, obat.getStok(), "Stok obat harus berkurang setelah diretur");
+        // Assert
+        assertEquals("RTR001", hasil.getNoRetur());
+        assertEquals(15, obat.getStok());
+        assertEquals(15, batchSupplier.getStokSisa());
+        verify(pasokanRepository).save(batchSupplier);
         verify(obatRepository).save(obat);
 
-        assertNotNull(hasil);
         assertEquals(1, hasil.getDaftarDetail().size());
+        assertEquals("DTR001", hasil.getDaftarDetail().get(0).getIdDetailRetur());
         assertEquals(5, hasil.getDaftarDetail().get(0).getJumlah());
         verify(returRepository).save(any(ReturObat.class));
     }
@@ -93,7 +111,7 @@ class ReturServiceTest {
     @DisplayName("Retur gagal: menolak retur jika jumlah melebihi stok yang ada")
     void testSimpan_MenolakJumlahMelebihiStok() {
         // Arrange
-        obat.setStok(3); // Stok hanya 3
+        obat.setStok(3);
 
         ReturForm form = new ReturForm();
         form.setIdSupplier("SUP001");
@@ -102,11 +120,12 @@ class ReturServiceTest {
 
         DetailReturItem item = new DetailReturItem();
         item.setIdObat("OBT001");
-        item.setJumlah(5); // Ingin retur 5
+        item.setJumlah(5);
         form.setItems(List.of(item));
 
         when(supplierRepository.findById("SUP001")).thenReturn(Optional.of(supplier));
-        when(returRepository.findNoReturByPrefix(anyString())).thenReturn(Collections.emptyList());
+        when(returRepository.findAllNoRetur()).thenReturn(Collections.emptyList());
+        when(returRepository.findAllDetailIds()).thenReturn(Collections.emptyList());
         when(obatRepository.findByIdForUpdate("OBT001")).thenReturn(Optional.of(obat));
 
         // Act & Assert
@@ -114,8 +133,7 @@ class ReturServiceTest {
             returService.simpan(form);
         });
 
-        assertTrue(exception.getMessage().contains("melebihi stok yang tersedia"),
-                "Pesan error harus menolak retur yang melebihi stok");
+        assertTrue(exception.getMessage().contains("melebihi stok yang tersedia"));
         verify(returRepository, never()).save(any(ReturObat.class));
     }
 
@@ -133,7 +151,7 @@ class ReturServiceTest {
         item1.setJumlah(2);
 
         DetailReturItem item2 = new DetailReturItem();
-        item2.setIdObat("OBT001"); // Duplikat
+        item2.setIdObat("OBT001");
         item2.setJumlah(3);
 
         List<DetailReturItem> items = new ArrayList<>();
@@ -150,7 +168,6 @@ class ReturServiceTest {
         });
 
         assertTrue(exception.getMessage().contains("lebih dari satu kali"));
-        verify(obatRepository, never()).findByIdForUpdate(anyString());
         verify(returRepository, never()).save(any(ReturObat.class));
     }
 }

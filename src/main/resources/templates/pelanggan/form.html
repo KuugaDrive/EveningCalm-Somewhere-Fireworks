@@ -15,30 +15,26 @@
                     </a>
                 </div>
 
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white py-3 border-0">
+                <div class="ui-card">
+                    <div class="px-4 pt-4 pb-2">
+                        <div class="page-eyebrow">Master Data</div>
                         <h2 class="h4 fw-bold mb-1" th:text="${isEdit} ? 'Ubah Data Pelanggan' : 'Tambah Pelanggan Baru'">Form Pelanggan</h2>
-                        <p class="text-muted small mb-0">Isi informasi data pelanggan apotek.</p>
+                        <p class="text-muted small mb-0">Isi informasi data pelanggan apotek dengan lengkap.</p>
                     </div>
 
-                    <div class="card-body pt-0">
+                    <div class="p-4 pt-3">
                         <form th:action="${isEdit} ? @{/pelanggan/ubah/{id}(id=${pelanggan.idPelanggan})} : @{/pelanggan/tambah}"
                               th:object="${pelanggan}" method="post" novalidate>
 
-                            <!-- ID Pelanggan -->
+                            <!-- ID Pelanggan Otomatis (Selalu Read-only) -->
                             <div class="mb-3">
                                 <label for="idPelanggan" class="form-label fw-semibold">
-                                    ID Pelanggan <span class="text-danger">*</span>
+                                    ID Pelanggan (Otomatis)
                                 </label>
                                 <input type="text" id="idPelanggan" th:field="*{idPelanggan}"
-                                       class="form-control"
-                                       th:classappend="${#fields.hasErrors('idPelanggan')} ? 'is-invalid' : ''"
-                                       th:readonly="${isEdit}"
-                                       maxlength="10"
-                                       placeholder="Contoh: PLG001">
-                                <div class="invalid-feedback" th:if="${#fields.hasErrors('idPelanggan')}" th:errors="*{idPelanggan}"></div>
-                                <div class="form-text" th:if="${isEdit}">ID pelanggan bersifat tetap dan tidak dapat diubah.</div>
-                                <div class="form-text" th:unless="${isEdit}">Maksimal 10 karakter (harus unik).</div>
+                                       class="form-control font-monospace fw-semibold"
+                                       readonly>
+                                <div class="form-text">Dibuat otomatis oleh sistem dengan pola PLG001, PLG002, dst.</div>
                             </div>
 
                             <!-- Nama Pelanggan -->

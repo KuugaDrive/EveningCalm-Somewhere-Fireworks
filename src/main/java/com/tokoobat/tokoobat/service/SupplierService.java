@@ -12,11 +12,18 @@ import java.util.Optional;
 @Transactional
 public class SupplierService {
 
+    private static final String PREFIX_SUPPLIER = "SUP";
     private final SupplierRepository supplierRepository;
 
     // Constructor injection
     public SupplierService(SupplierRepository supplierRepository) {
         this.supplierRepository = supplierRepository;
+    }
+
+    // Menghasilkan ID supplier otomatis dengan format SUP001 .. SUP1000
+    @Transactional(readOnly = true)
+    public String generateNextId() {
+        return IdGeneratorHelper.generateNextId(PREFIX_SUPPLIER, supplierRepository.findAllIds());
     }
 
     // Mengambil semua data supplier atau memfilter berdasarkan nama jika keyword diberikan
@@ -40,8 +47,9 @@ public class SupplierService {
         return supplierRepository.existsById(idSupplier);
     }
 
-    // Menyimpan data supplier baru
+    // Menyimpan data supplier baru dengan ID otomatis dari sistem
     public Supplier simpanBaru(Supplier supplier) {
+        supplier.setIdSupplier(generateNextId());
         return supplierRepository.save(supplier);
     }
 
@@ -58,7 +66,6 @@ public class SupplierService {
     }
 
     // Menghapus data supplier berdasarkan ID
-    // flush() dipanggil untuk langsung memicu verifikasi foreign key di database
     public void hapus(String idSupplier) {
         supplierRepository.deleteById(idSupplier);
         supplierRepository.flush();

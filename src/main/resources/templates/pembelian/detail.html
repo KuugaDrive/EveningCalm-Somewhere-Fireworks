@@ -20,20 +20,20 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+        <div class="ui-card mb-4">
+            <div class="p-4 border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
                 <div>
-                    <span class="badge bg-primary px-3 py-2 fs-6" th:text="${pembelian.noFakturBeli}">BL-000</span>
+                    <span class="pill-badge pill-emerald px-3 py-2 fs-6 font-monospace" th:text="${pembelian.noFakturBeli}">BL-000</span>
                     <span class="text-muted ms-2 small">Faktur Pembelian Resmi Apotek</span>
                 </div>
                 <div class="d-print-none w-100 w-sm-auto">
-                    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm w-100 w-sm-auto">
+                    <button onclick="window.print()" class="btn btn-soft-neutral btn-sm w-100 w-sm-auto px-3">
                         <i class="bi bi-printer me-1"></i> Cetak Faktur
                     </button>
                 </div>
             </div>
 
-            <div class="card-body">
+            <div class="p-4">
                 <!-- Info Header Faktur -->
                 <div class="row mb-4">
                     <div class="col-sm-6 mb-3 mb-sm-0">
@@ -70,6 +70,7 @@
                                 <th>ID Obat</th>
                                 <th>Nama Obat</th>
                                 <th>Satuan</th>
+                                <th>Tgl Kadaluarsa Batch</th>
                                 <th class="text-end">Harga Beli Satuan</th>
                                 <th class="text-center">Jumlah</th>
                                 <th class="text-end">Subtotal</th>
@@ -81,6 +82,7 @@
                                 <td class="fw-semibold text-secondary" th:text="${d.obat.idObat}"></td>
                                 <td class="fw-bold" th:text="${d.obat.namaObat}"></td>
                                 <td th:text="${d.obat.satuan ?: '-'}"></td>
+                                <td th:text="${d.tglKadaluarsa != null ? #temporals.format(d.tglKadaluarsa, 'dd MMM yyyy') : '-'}"></td>
                                 <td class="text-end" th:text="${'Rp ' + #numbers.formatDecimal(d.hargaBeli, 1, 'POINT', 0, 'COMMA')}"></td>
                                 <td class="text-center fw-bold" th:text="${d.jumlah}"></td>
                                 <td class="text-end fw-bold" th:text="${'Rp ' + #numbers.formatDecimal(d.subtotal, 1, 'POINT', 0, 'COMMA')}"></td>
@@ -88,7 +90,7 @@
                         </tbody>
                         <tfoot class="table-light">
                             <tr>
-                                <th colspan="6" class="text-end fs-5">Total Pembayaran:</th>
+                                <th colspan="7" class="text-end fs-5">Total Pembayaran:</th>
                                 <th class="text-end fs-5 fw-bold text-success"
                                     th:text="${'Rp ' + #numbers.formatDecimal(pembelian.totalBayar, 1, 'POINT', 0, 'COMMA')}">
                                     Rp 0

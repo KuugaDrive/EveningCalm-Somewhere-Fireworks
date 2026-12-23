@@ -4,8 +4,10 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public class DetailPembelianItem {
 
@@ -19,6 +21,10 @@ public class DetailPembelianItem {
     @NotNull(message = "Jumlah tidak boleh kosong")
     @Min(value = 1, message = "Jumlah minimal 1 unit")
     private Integer jumlah;
+
+    @NotNull(message = "Tanggal kadaluarsa wajib diisi")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate tglKadaluarsa;
 
     private BigDecimal subtotal;
 
@@ -45,6 +51,14 @@ public class DetailPembelianItem {
 
     public void setJumlah(Integer jumlah) {
         this.jumlah = jumlah;
+    }
+
+    public LocalDate getTglKadaluarsa() {
+        return tglKadaluarsa;
+    }
+
+    public void setTglKadaluarsa(LocalDate tglKadaluarsa) {
+        this.tglKadaluarsa = tglKadaluarsa;
     }
 
     public BigDecimal getSubtotal() {

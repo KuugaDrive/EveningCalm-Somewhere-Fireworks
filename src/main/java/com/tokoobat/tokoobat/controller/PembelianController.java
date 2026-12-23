@@ -47,15 +47,16 @@ public class PembelianController {
         return "pembelian/list";
     }
 
-    // Menampilkan form transaksi pembelian baru
+    // Menampilkan form transaksi pembelian baru dengan nomor faktur otomatis (BLIxxx)
     @GetMapping("/baru")
     public String formBaru(Model model) {
         PembelianForm form = new PembelianForm();
         form.setTglPembelian(LocalDate.now());
-        form.setNoFakturBeli(pembelianService.generateNoFaktur(LocalDate.now()));
+        form.setNoFakturBeli(pembelianService.generateNoFaktur());
 
-        // Inisialisasi 1 baris kosong pertama
-        form.getItems().add(new DetailPembelianItem());
+        DetailPembelianItem itemAwal = new DetailPembelianItem();
+        itemAwal.setTglKadaluarsa(LocalDate.now().plusYears(1));
+        form.getItems().add(itemAwal);
 
         model.addAttribute("pembelianForm", form);
         model.addAttribute("daftarSupplier", supplierService.cariSemua(null));
@@ -70,6 +71,7 @@ public class PembelianController {
                          Model model,
                          RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
+            form.setNoFakturBeli(pembelianService.generateNoFaktur());
             model.addAttribute("daftarSupplier", supplierService.cariSemua(null));
             model.addAttribute("daftarObat", obatService.cariSemua(null));
             return "pembelian/form";
@@ -78,14 +80,16 @@ public class PembelianController {
         try {
             Pembelian pembelian = pembelianService.simpan(form);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Transaksi pembelian faktur '" + pembelian.getNoFakturBeli() + "' berhasil disimpan dan stok obat telah bertambah.");
+                    "Transaksi pembelian '" + pembelian.getNoFakturBeli() + "' berhasil disimpan, stok obat bertambah, dan batch kadaluarsa tercatat.");
             return "redirect:/pembelian/" + pembelian.getNoFakturBeli();
         } catch (IllegalArgumentException e) {
+            form.setNoFakturBeli(pembelianService.generateNoFaktur());
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("daftarSupplier", supplierService.cariSemua(null));
             model.addAttribute("daftarObat", obatService.cariSemua(null));
             return "pembelian/form";
         } catch (Exception e) {
+            form.setNoFakturBeli(pembelianService.generateNoFaktur());
             model.addAttribute("errorMessage", "Gagal menyimpan transaksi pembelian: " + e.getMessage());
             model.addAttribute("daftarSupplier", supplierService.cariSemua(null));
             model.addAttribute("daftarObat", obatService.cariSemua(null));

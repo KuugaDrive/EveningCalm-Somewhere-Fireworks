@@ -1,7 +1,8 @@
 -- =============================================================================
 -- Skrip Pembuatan View Laporan untuk Aplikasi Toko Obat
 -- Database: jwp_apotek
--- Catatan: View ini bersifat read-only untuk kebutuhan pelaporan.
+-- Catatan: View ini bersifat read-only. v_laporan_stok_kadaluarsa membaca
+--          kedaluwarsa per batch dari tabel pasokan_supplier.
 -- =============================================================================
 
 -- 1. View Laporan Penjualan
@@ -28,25 +29,32 @@ SELECT
     o.nama_obat AS nama_obat,
     db.harga_beli AS harga_beli,
     db.jumlah AS jumlah,
-    db.subtotal AS subtotal
+    db.subtotal AS subtotal,
+    db.tgl_kadaluarsa AS tgl_kadaluarsa
 FROM pembelian b
 JOIN supplier s ON s.id_supplier = b.id_supplier
 JOIN detail_pembelian db ON db.no_faktur_beli = b.no_faktur_beli
 JOIN obat o ON o.id_obat = db.id_obat;
 
--- 3. View Laporan Stok & Kadaluarsa
+-- 3. View Laporan Stok & Kadaluarsa (per batch pasokan dari supplier)
 CREATE OR REPLACE VIEW v_laporan_stok_kadaluarsa AS
 SELECT 
+    ps.id_pasokan AS id_pasokan,
     o.id_obat AS id_obat,
     o.nama_obat AS nama_obat,
     o.kategori AS kategori,
-    o.stok AS stok_tersedia,
-    o.tgl_kadaluarsa AS tgl_kadaluarsa,
+    s.nama_supplier AS nama_supplier,
+    ps.no_batch AS no_batch,
+    ps.stok_sisa AS stok_tersedia,
+    ps.tgl_kadaluarsa AS tgl_kadaluarsa,
     CASE 
-        WHEN CURDATE() >= o.tgl_kadaluarsa THEN 'Kadaluarsa' 
-        ELSE 'Aman' 
+        WHEN CURDATE() >= ps.tgl_kadaluarsa THEN 'Kadaluarsa'
+        WHEN ps.tgl_kadaluarsa <= DATE_ADD(CURDATE(), INTERVAL 90 DAY) THEN 'Hampir Kadaluarsa'
+        ELSE 'Aman'
     END AS status_kadaluarsa
-FROM obat o;
+FROM pasokan_supplier ps
+JOIN obat o ON o.id_obat = ps.id_obat
+JOIN supplier s ON s.id_supplier = ps.id_supplier;
 
 -- 4. View Laporan Laba
 CREATE OR REPLACE VIEW v_laporan_laba AS

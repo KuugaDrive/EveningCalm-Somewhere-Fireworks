@@ -4,16 +4,17 @@ import com.tokoobat.tokoobat.dto.DetailReturItem;
 import com.tokoobat.tokoobat.dto.ReturForm;
 import com.tokoobat.tokoobat.model.DetailRetur;
 import com.tokoobat.tokoobat.model.Obat;
+import com.tokoobat.tokoobat.model.PasokanSupplier;
 import com.tokoobat.tokoobat.model.ReturObat;
 import com.tokoobat.tokoobat.model.Supplier;
 import com.tokoobat.tokoobat.repository.ObatRepository;
+import com.tokoobat.tokoobat.repository.PasokanSupplierRepository;
 import com.tokoobat.tokoobat.repository.ReturRepository;
 import com.tokoobat.tokoobat.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -23,17 +24,23 @@ import java.util.Set;
 @Transactional
 public class ReturService {
 
+    private static final String PREFIX_RETUR = "RTR";
+    private static final String PREFIX_DETAIL_RETUR = "DTR";
+
     private final ReturRepository returRepository;
     private final ObatRepository obatRepository;
     private final SupplierRepository supplierRepository;
+    private final PasokanSupplierRepository pasokanRepository;
 
     // Constructor injection
     public ReturService(ReturRepository returRepository,
                         ObatRepository obatRepository,
-                        SupplierRepository supplierRepository) {
+                        SupplierRepository supplierRepository,
+                        PasokanSupplierRepository pasokanRepository) {
         this.returRepository = returRepository;
         this.obatRepository = obatRepository;
         this.supplierRepository = supplierRepository;
+        this.pasokanRepository = pasokanRepository;
     }
 
     // Mengambil seluruh riwayat retur obat (urut terbaru) dengan filter rentang tanggal
@@ -48,29 +55,13 @@ public class ReturService {
         return returRepository.findByNoReturWithDetail(noRetur);
     }
 
-    // Menghasilkan nomor retur otomatis berurutan per hari dengan format RT-yyyyMMdd-NNN
+    // Menghasilkan nomor retur otomatis dengan format RTR001 .. RTR1000
     @Transactional(readOnly = true)
-    public String generateNoRetur(LocalDate tanggal) {
-        if (tanggal == null) {
-            tanggal = LocalDate.now();
-        }
-        String prefix = "RT-" + tanggal.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-";
-        List<String> existingRetur = returRepository.findNoReturByPrefix(prefix);
-
-        int nextSeq = 1;
-        if (!existingRetur.isEmpty()) {
-            String lastNo = existingRetur.get(0);
-            try {
-                String seqStr = lastNo.substring(lastNo.lastIndexOf('-') + 1);
-                nextSeq = Integer.parseInt(seqStr) + 1;
-            } catch (NumberFormatException ignored) {
-                nextSeq = existingRetur.size() + 1;
-            }
-        }
-        return String.format("%s%03d", prefix, nextSeq);
+    public String generateNoRetur() {
+        return IdGeneratorHelper.generateNextId(PREFIX_RETUR, returRepository.findAllNoRetur());
     }
 
-    // Menyimpan transaksi pengembalian (retur) obat ke supplier dalam 1 transaksi atomik
+    // Menyimpan transaksi pengembalian (retur) obat ke supplier dan mengurangi stok di master & batch supplier
     public ReturObat simpan(ReturForm form) {
         // 1. Validasi keberadaan supplier
         Supplier supplier = supplierRepository.findById(form.getIdSupplier())
@@ -98,8 +89,9 @@ public class ReturService {
             }
         }
 
-        // 3. Buat nomor retur
-        String noRetur = generateNoRetur(form.getTglRetur());
+        // 3. Buat nomor retur & siapkan ID detail otomatis
+        String noRetur = generateNoRetur();
+        long nextDetailSeq = IdGeneratorHelper.cariNomorTerakhir(PREFIX_DETAIL_RETUR, returRepository.findAllDetailIds()) + 1;
 
         ReturObat retur = new ReturObat();
         retur.setNoRetur(noRetur);
@@ -107,26 +99,38 @@ public class ReturService {
         retur.setSupplier(supplier);
         retur.setKeterangan(form.getKeterangan());
 
-        // 4. Proses pemotongan stok dengan penguncian PESSIMISTIC_WRITE
+        // 4. Proses pemotongan stok di master obat & batch pasokan supplier
         for (DetailReturItem item : items) {
-            // Penguncian PESSIMISTIC_WRITE agar aman dari persaingan data (race condition)
             Obat obat = obatRepository.findByIdForUpdate(item.getIdObat())
                     .orElseThrow(() -> new IllegalArgumentException("Obat dengan ID '" + item.getIdObat() + "' tidak ditemukan"));
 
             int stokTersedia = (obat.getStok() != null) ? obat.getStok() : 0;
-            // Validasi: jumlah retur tidak boleh melebihi stok yang ada di apotek
             if (item.getJumlah() > stokTersedia) {
                 throw new IllegalArgumentException("Jumlah retur obat '" + obat.getNamaObat() + "' melebihi stok yang tersedia (stok apotek: " +
                         stokTersedia + ", ingin diretur: " + item.getJumlah() + ").");
             }
 
+            // Kurangi juga stok sisa pada batch pasokan (memprioritaskan batch milik supplier tujuan & kedaluwarsa terdekat)
+            List<PasokanSupplier> batches = pasokanRepository.findBatchUntukReturForUpdate(item.getIdObat(), form.getIdSupplier());
+            int sisaRetur = item.getJumlah();
+            for (PasokanSupplier batch : batches) {
+                if (sisaRetur <= 0) {
+                    break;
+                }
+                int stokBatch = batch.getStokSisa();
+                int ambil = Math.min(sisaRetur, stokBatch);
+                batch.setStokSisa(stokBatch - ambil);
+                pasokanRepository.save(batch);
+                sisaRetur -= ambil;
+            }
+
             DetailRetur detail = new DetailRetur();
+            detail.setIdDetailRetur(IdGeneratorHelper.formatId(PREFIX_DETAIL_RETUR, nextDetailSeq++));
             detail.setReturObat(retur);
             detail.setObat(obat);
             detail.setJumlah(item.getJumlah());
             retur.tambahDetail(detail);
 
-            // Mutasi: stok obat di apotek berkurang karena dikembalikan ke supplier
             obat.setStok(stokTersedia - item.getJumlah());
             obatRepository.save(obat);
         }

@@ -4,9 +4,11 @@ import com.tokoobat.tokoobat.dto.DetailPenjualanItem;
 import com.tokoobat.tokoobat.dto.PenjualanForm;
 import com.tokoobat.tokoobat.model.DetailPenjualan;
 import com.tokoobat.tokoobat.model.Obat;
+import com.tokoobat.tokoobat.model.PasokanSupplier;
 import com.tokoobat.tokoobat.model.Pelanggan;
 import com.tokoobat.tokoobat.model.Penjualan;
 import com.tokoobat.tokoobat.repository.ObatRepository;
+import com.tokoobat.tokoobat.repository.PasokanSupplierRepository;
 import com.tokoobat.tokoobat.repository.PelangganRepository;
 import com.tokoobat.tokoobat.repository.PenjualanRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,11 +43,15 @@ class PenjualanServiceTest {
     @Mock
     private PelangganRepository pelangganRepository;
 
+    @Mock
+    private PasokanSupplierRepository pasokanRepository;
+
     @InjectMocks
     private PenjualanService penjualanService;
 
     private Pelanggan pelanggan;
     private Obat obat;
+    private PasokanSupplier batchAktif;
 
     @BeforeEach
     void setUp() {
@@ -59,11 +65,16 @@ class PenjualanServiceTest {
         obat.setHargaBeli(new BigDecimal("3000.00"));
         obat.setHargaJual(new BigDecimal("5000.00"));
         obat.setStok(20);
-        obat.setTglKadaluarsa(LocalDate.now().plusMonths(6));
+
+        batchAktif = new PasokanSupplier();
+        batchAktif.setIdPasokan("PAS001");
+        batchAktif.setObat(obat);
+        batchAktif.setStokSisa(20);
+        batchAktif.setTglKadaluarsa(LocalDate.now().plusMonths(6));
     }
 
     @Test
-    @DisplayName("Penjualan berhasil: stok berkurang, subtotal/laba/total benar, snapshot harga benar")
+    @DisplayName("Penjualan berhasil: ID TRX/DTL otomatis, stok batch & master berkurang FEFO, snapshot harga benar")
     void testSimpan_Berhasil_StokBerkurang_SubtotalLabaTotalDanSnapshotBenar() {
         // Arrange
         PenjualanForm form = new PenjualanForm();
@@ -76,28 +87,33 @@ class PenjualanServiceTest {
         form.setItems(List.of(item));
 
         when(pelangganRepository.findById("PLG001")).thenReturn(Optional.of(pelanggan));
-        when(penjualanRepository.findNoFakturByPrefix(anyString())).thenReturn(Collections.emptyList());
+        when(penjualanRepository.findAllNoFaktur()).thenReturn(Collections.emptyList());
+        when(penjualanRepository.findAllDetailIds()).thenReturn(Collections.emptyList());
         when(obatRepository.findByIdForUpdate("OBT001")).thenReturn(Optional.of(obat));
+        when(pasokanRepository.findBatchLayakJualForUpdate(eq("OBT001"), any(LocalDate.class)))
+                .thenReturn(List.of(batchAktif));
         when(penjualanRepository.save(any(Penjualan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
         Penjualan hasil = penjualanService.simpan(form);
 
-        // Assert: 1. Stok obat berkurang dari 20 menjadi 16
-        assertEquals(16, obat.getStok(), "Stok obat harus berkurang sebanyak jumlah terjual");
+        // Assert: 1. ID otomatis & stok berkurang dari 20 menjadi 16
+        assertEquals("TRX001", hasil.getNoFakturJual());
+        assertEquals(16, obat.getStok());
+        assertEquals(16, batchAktif.getStokSisa());
+        verify(pasokanRepository).save(batchAktif);
         verify(obatRepository).save(obat);
 
-        // Assert: 2. Perhitungan Total Bayar & Total Laba benar
-        // Total bayar: 4 * 5.000 = 20.000
+        // Assert: 2. Total Bayar & Laba benar
         assertEquals(new BigDecimal("20000.00"), hasil.getTotalBayar());
-        // Total laba: (5.000 - 3.000) * 4 = 8.000
         assertEquals(new BigDecimal("8000.00"), hasil.getTotalLaba());
 
-        // Assert: 3. Snapshot harga pada detail benar
+        // Assert: 3. Detail snapshot & ID otomatis
         assertEquals(1, hasil.getDaftarDetail().size());
         DetailPenjualan detail = hasil.getDaftarDetail().get(0);
-        assertEquals(new BigDecimal("3000.00"), detail.getHargaBeli(), "Snapshot harga beli harus sesuai obat di database");
-        assertEquals(new BigDecimal("5000.00"), detail.getHargaJual(), "Snapshot harga jual harus sesuai obat di database");
+        assertEquals("DTL001", detail.getIdDetailJual());
+        assertEquals(new BigDecimal("3000.00"), detail.getHargaBeli());
+        assertEquals(new BigDecimal("5000.00"), detail.getHargaJual());
         assertEquals(new BigDecimal("20000.00"), detail.getSubtotal());
         assertEquals(new BigDecimal("8000.00"), detail.getLaba());
         assertEquals(4, detail.getJumlah());
@@ -106,10 +122,11 @@ class PenjualanServiceTest {
     }
 
     @Test
-    @DisplayName("Penjualan gagal: menolak transaksi jika jumlah melebihi stok yang tersedia")
+    @DisplayName("Penjualan gagal: menolak transaksi jika jumlah melebihi stok layak jual di batch supplier")
     void testSimpan_MenolakJumlahMelebihiStok() {
         // Arrange
         obat.setStok(5);
+        batchAktif.setStokSisa(5);
 
         PenjualanForm form = new PenjualanForm();
         form.setIdPelanggan("PLG001");
@@ -117,29 +134,29 @@ class PenjualanServiceTest {
 
         DetailPenjualanItem item = new DetailPenjualanItem();
         item.setIdObat("OBT001");
-        item.setJumlah(10); // Melebihi stok 5
+        item.setJumlah(10);
         form.setItems(List.of(item));
 
         when(pelangganRepository.findById("PLG001")).thenReturn(Optional.of(pelanggan));
-        when(penjualanRepository.findNoFakturByPrefix(anyString())).thenReturn(Collections.emptyList());
+        when(penjualanRepository.findAllNoFaktur()).thenReturn(Collections.emptyList());
+        when(penjualanRepository.findAllDetailIds()).thenReturn(Collections.emptyList());
         when(obatRepository.findByIdForUpdate("OBT001")).thenReturn(Optional.of(obat));
+        when(pasokanRepository.findBatchLayakJualForUpdate(eq("OBT001"), any(LocalDate.class)))
+                .thenReturn(List.of(batchAktif));
 
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             penjualanService.simpan(form);
         });
 
-        assertTrue(exception.getMessage().contains("tidak mencukupi"),
-                "Pesan error harus menginformasikan bahwa stok tidak mencukupi");
+        assertTrue(exception.getMessage().contains("tidak mencukupi"));
         verify(penjualanRepository, never()).save(any(Penjualan.class));
     }
 
     @Test
-    @DisplayName("Penjualan gagal: menolak transaksi jika obat sudah kadaluarsa")
+    @DisplayName("Penjualan gagal: menolak transaksi jika seluruh batch pasokan supplier sudah kadaluarsa")
     void testSimpan_MenolakObatKadaluarsa() {
-        // Arrange
-        obat.setTglKadaluarsa(LocalDate.now().minusDays(1)); // Sudah lewat hari ini
-
+        // Arrange: tidak ada batch layak jual karena semua batch supplier kadaluarsa
         PenjualanForm form = new PenjualanForm();
         form.setIdPelanggan("PLG001");
         form.setTglPenjualan(LocalDate.now());
@@ -150,16 +167,18 @@ class PenjualanServiceTest {
         form.setItems(List.of(item));
 
         when(pelangganRepository.findById("PLG001")).thenReturn(Optional.of(pelanggan));
-        when(penjualanRepository.findNoFakturByPrefix(anyString())).thenReturn(Collections.emptyList());
+        when(penjualanRepository.findAllNoFaktur()).thenReturn(Collections.emptyList());
+        when(penjualanRepository.findAllDetailIds()).thenReturn(Collections.emptyList());
         when(obatRepository.findByIdForUpdate("OBT001")).thenReturn(Optional.of(obat));
+        when(pasokanRepository.findBatchLayakJualForUpdate(eq("OBT001"), any(LocalDate.class)))
+                .thenReturn(Collections.emptyList());
 
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             penjualanService.simpan(form);
         });
 
-        assertTrue(exception.getMessage().contains("kadaluarsa"),
-                "Pesan error harus menyebutkan bahwa obat sudah kadaluarsa");
+        assertTrue(exception.getMessage().contains("kadaluarsa"));
         verify(penjualanRepository, never()).save(any(Penjualan.class));
     }
 
@@ -176,7 +195,7 @@ class PenjualanServiceTest {
         item1.setJumlah(2);
 
         DetailPenjualanItem item2 = new DetailPenjualanItem();
-        item2.setIdObat("OBT001"); // Obat yang sama berulang
+        item2.setIdObat("OBT001");
         item2.setJumlah(3);
 
         List<DetailPenjualanItem> items = new ArrayList<>();
@@ -192,8 +211,7 @@ class PenjualanServiceTest {
             penjualanService.simpan(form);
         });
 
-        assertTrue(exception.getMessage().contains("lebih dari satu kali"),
-                "Pesan error harus menolak obat yang dipilih berulang kali");
+        assertTrue(exception.getMessage().contains("lebih dari satu kali"));
         verify(obatRepository, never()).findByIdForUpdate(anyString());
         verify(penjualanRepository, never()).save(any(Penjualan.class));
     }

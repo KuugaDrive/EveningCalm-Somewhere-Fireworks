@@ -20,21 +20,21 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+        <div class="ui-card mb-4">
+            <div class="p-4 border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
                 <div>
-                    <span class="badge bg-success px-3 py-2 fs-6" th:text="${penjualan.noFakturJual}">JL-000</span>
+                    <span class="pill-badge pill-emerald px-3 py-2 fs-6 font-monospace" th:text="${penjualan.noFakturJual}">JL-000</span>
                     <span class="text-muted ms-2 small">Faktur Transaksi Penjualan</span>
                 </div>
                 <div class="d-print-none w-100 w-sm-auto">
                     <a th:href="@{/penjualan/{no}/nota(no=${penjualan.noFakturJual})}"
-                       class="btn btn-primary btn-sm w-100 w-sm-auto" target="_blank">
+                       class="btn btn-primary btn-sm w-100 w-sm-auto px-3" target="_blank">
                         <i class="bi bi-printer me-1"></i> Cetak Nota Kasir
                     </a>
                 </div>
             </div>
 
-            <div class="card-body">
+            <div class="p-4">
                 <!-- Info Header Faktur -->
                 <div class="row mb-4">
                     <div class="col-sm-6 mb-3 mb-sm-0">

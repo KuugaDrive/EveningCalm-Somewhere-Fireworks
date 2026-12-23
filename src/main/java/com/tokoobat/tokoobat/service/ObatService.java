@@ -12,11 +12,18 @@ import java.util.Optional;
 @Transactional
 public class ObatService {
 
+    private static final String PREFIX_OBAT = "OBT";
     private final ObatRepository obatRepository;
 
     // Constructor injection
     public ObatService(ObatRepository obatRepository) {
         this.obatRepository = obatRepository;
+    }
+
+    // Menghasilkan ID otomatis berikutnya dengan format OBT001 .. OBT1000
+    @Transactional(readOnly = true)
+    public String generateNextId() {
+        return IdGeneratorHelper.generateNextId(PREFIX_OBAT, obatRepository.findAllIds());
     }
 
     // Mengambil semua data obat, atau berdasarkan pencarian nama/kategori
@@ -40,12 +47,13 @@ public class ObatService {
         return obatRepository.existsById(idObat);
     }
 
-    // Menyimpan data obat baru
+    // Menyimpan data obat baru dengan ID yang dibuat otomatis oleh sistem
     public Obat simpanBaru(Obat obat) {
+        obat.setIdObat(generateNextId());
         return obatRepository.save(obat);
     }
 
-    // Mengubah data obat yang sudah ada (ID tidak diubah)
+    // Mengubah data obat yang sudah ada (ID tidak diubah; tanggal kadaluarsa dikelola di pasokan supplier)
     public Obat ubah(String idObat, Obat obatBaru) {
         Obat obatLama = obatRepository.findById(idObat)
                 .orElseThrow(() -> new IllegalArgumentException("Obat dengan ID " + idObat + " tidak ditemukan"));
@@ -56,13 +64,11 @@ public class ObatService {
         obatLama.setHargaBeli(obatBaru.getHargaBeli());
         obatLama.setHargaJual(obatBaru.getHargaJual());
         obatLama.setStok(obatBaru.getStok());
-        obatLama.setTglKadaluarsa(obatBaru.getTglKadaluarsa());
 
         return obatRepository.save(obatLama);
     }
 
     // Menghapus data obat berdasarkan ID
-    // flush() dipanggil untuk langsung memicu verifikasi foreign key di database
     public void hapus(String idObat) {
         obatRepository.deleteById(idObat);
         obatRepository.flush();

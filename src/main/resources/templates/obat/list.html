@@ -6,65 +6,119 @@
 </head>
 <body>
     <div id="content">
-        <!-- Judul Halaman dan Tombol Tambah -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <!-- Header Master Data -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-end mb-4 gap-3">
             <div>
-                <h1 class="h3 fw-bold mb-1">Master Obat</h1>
-                <p class="text-muted mb-0">Kelola informasi obat, stok, dan harga di apotek.</p>
+                <div class="page-eyebrow">Master Data</div>
+                <h1 class="page-title">Master Obat</h1>
+                <p class="page-subtitle">Kelola informasi obat, persediaan, dan harga di apotek.</p>
             </div>
-            <div>
-                <a th:href="@{/obat/tambah}" class="btn btn-primary shadow-sm">
-                    <i class="bi bi-plus-circle me-1"></i> Tambah Obat Baru
+            <div class="w-100 w-md-auto">
+                <a th:href="@{/obat/tambah}" class="btn btn-primary px-3 w-100 w-md-auto">
+                    <i class="bi bi-plus-lg me-1"></i> Tambah obat baru
                 </a>
             </div>
         </div>
 
         <!-- Flash Messages Notifikasi -->
-        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
             <i class="bi bi-check-circle-fill me-2"></i>
             <span th:text="${successMessage}"></span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show" role="alert">
+        <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show border-0 shadow-sm" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-2"></i>
             <span th:text="${warningMessage}"></span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
             <i class="bi bi-x-circle-fill me-2"></i>
             <span th:text="${errorMessage}"></span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <!-- Kartu Utama Tabel dan Kotak Pencarian -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3">
+        <!-- 4 Mini Metric Strip Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="ui-card px-3 py-3 d-flex align-items-center gap-3 h-100">
+                    <span class="fs-4 fw-bold text-emerald" th:text="${totalSemuaObat ?: 0}">0</span>
+                    <span class="small text-muted fw-medium">Total jenis obat</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ui-card px-3 py-3 d-flex align-items-center gap-3 h-100">
+                    <span class="fs-4 fw-bold text-emerald" th:text="${totalStokAman ?: 0}">0</span>
+                    <span class="small text-muted fw-medium">Stok aman</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ui-card px-3 py-3 d-flex align-items-center gap-3 h-100">
+                    <span class="fs-4 fw-bold" style="color:#b45309;" th:text="${totalStokMenipis ?: 0}">0</span>
+                    <span class="small text-muted fw-medium">Stok menipis</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ui-card px-3 py-3 d-flex align-items-center gap-3 h-100">
+                    <span class="fs-4 fw-bold text-danger" th:text="${totalKadaluarsa ?: 0}">0</span>
+                    <span class="small text-muted fw-medium">Kadaluarsa</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kartu Utama Daftar Obat -->
+        <div class="ui-card">
+            <!-- Header Card + Search + Kategori -->
+            <div class="p-4 pb-3">
+                <div class="mb-3">
+                    <h2 class="h6 fw-bold mb-1">Daftar obat</h2>
+                    <p class="text-muted small mb-0">
+                        <span th:text="${totalSemuaObat ?: 0}">0</span> obat terdaftar dalam katalog apotek
+                    </p>
+                </div>
+
                 <form th:action="@{/obat}" method="get" class="row g-2 align-items-center">
-                    <div class="col-12 col-md-5 col-lg-4">
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <input type="text" name="keyword" th:value="${keyword}"
-                                   class="form-control border-start-0"
-                                   placeholder="Cari nama atau kategori obat...">
-                        </div>
+                    <input type="hidden" name="status" th:value="${currentStatus}">
+                    <div class="col-12 col-md-6 col-lg-7">
+                        <input type="text" name="keyword" th:value="${keyword}"
+                               class="form-control"
+                               placeholder="Cari nama atau kategori obat...">
                     </div>
-                    <div class="col-12 col-md-auto d-flex gap-2">
-                        <button type="submit" class="btn btn-outline-primary flex-grow-1 flex-md-grow-0">
-                            Cari
-                        </button>
-                        <a th:if="${keyword != null and !keyword.isEmpty()}" th:href="@{/obat}"
-                           class="btn btn-outline-secondary flex-grow-1 flex-md-grow-0">
-                            Reset
-                        </a>
+                    <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+                        <select name="kategori" class="form-select">
+                            <option value="">Semua kategori</option>
+                            <option th:each="kat : ${daftarKategori}"
+                                    th:value="${kat}"
+                                    th:text="${kat}"
+                                    th:selected="${kat == selectedKategori}">
+                            </option>
+                        </select>
                     </div>
-                    <div class="col-12 col-md text-md-end text-muted small" th:if="${daftarObat != null}">
-                        Ditemukan <strong th:text="${#lists.size(daftarObat)}">0</strong> data
+                    <div class="col-12 col-sm-6 col-md-3 col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+                        <a th:href="@{/obat}" class="btn btn-soft-neutral px-3">Reset</a>
                     </div>
                 </form>
+            </div>
+
+            <!-- Tab Filter Status Underline -->
+            <div class="ui-tabs">
+                <a th:href="@{/obat(keyword=${keyword}, kategori=${selectedKategori}, status='semua')}"
+                   class="ui-tab-link"
+                   th:classappend="${currentStatus == 'semua' or currentStatus == null} ? 'active' : ''">
+                    Semua obat
+                </a>
+                <a th:href="@{/obat(keyword=${keyword}, kategori=${selectedKategori}, status='menipis')}"
+                   class="ui-tab-link"
+                   th:classappend="${currentStatus == 'menipis'} ? 'active' : ''">
+                    Stok menipis (<span th:text="${totalStokMenipis ?: 0}">0</span>)
+                </a>
+                <a th:href="@{/obat(keyword=${keyword}, kategori=${selectedKategori}, status='kadaluarsa')}"
+                   class="ui-tab-link"
+                   th:classappend="${currentStatus == 'kadaluarsa'} ? 'active' : ''">
+                    Kadaluarsa (<span th:text="${totalKadaluarsa ?: 0}">0</span>)
+                </a>
             </div>
 
             <!-- Tampilan Mobile: Kartu Bertumpuk (< 768px) -->
@@ -72,14 +126,15 @@
                 <div th:each="o : ${daftarObat}" class="mobile-data-card">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
-                            <span class="badge bg-light text-secondary border font-monospace" th:text="${o.idObat}"></span>
-                            <h6 class="fw-bold mb-0 mt-1 text-primary" th:text="${o.namaObat}"></h6>
-                            <small class="text-muted" th:text="${(o.kategori ?: '-') + ' • ' + (o.satuan ?: '-')}"></small>
+                            <h6 class="fw-bold mb-0 text-dark" th:text="${o.namaObat}"></h6>
+                            <small class="text-muted" th:text="${o.idObat + ' · ' + (o.satuan ?: '-')}"></small>
                         </div>
-                        <div class="text-end">
-                            <span th:text="'Stok: ' + ${o.stok}"
-                                  th:classappend="${o.stok <= 10 ? 'badge bg-warning text-dark' : 'badge bg-success'}"></span>
-                        </div>
+                        <span th:text="${o.stok + ' ' + (o.satuan != null ? o.satuan.toLowerCase() : '')}"
+                              th:classappend="${o.stok <= 10 ? 'pill-badge pill-amber' : 'pill-badge pill-emerald'}"></span>
+                    </div>
+                    <div class="card-row">
+                        <span class="card-label">Kategori</span>
+                        <span class="card-value" th:text="${o.kategori ?: '-'}"></span>
                     </div>
                     <div class="card-row">
                         <span class="card-label">Harga Beli</span>
@@ -87,25 +142,21 @@
                     </div>
                     <div class="card-row">
                         <span class="card-label">Harga Jual</span>
-                        <span class="card-value text-success" th:text="${o.hargaJual != null ? 'Rp ' + #numbers.formatDecimal(o.hargaJual, 1, 'POINT', 0, 'COMMA') : '-'}"></span>
+                        <span class="card-value text-emerald" th:text="${o.hargaJual != null ? 'Rp ' + #numbers.formatDecimal(o.hargaJual, 1, 'POINT', 0, 'COMMA') : '-'}"></span>
                     </div>
                     <div class="card-row">
-                        <span class="card-label">Kadaluarsa</span>
-                        <span class="card-value">
-                            <span th:text="${o.tglKadaluarsa != null ? #temporals.format(o.tglKadaluarsa, 'dd-MM-yyyy') : '-'}"></span>
-                            <span th:if="${o.tglKadaluarsa != null and !o.tglKadaluarsa.isAfter(T(java.time.LocalDate).now())}"
-                                  class="badge bg-danger ms-1">Kadaluarsa</span>
+                        <span class="card-label">Batch Terdekat</span>
+                        <span class="card-value" th:with="exp=${petaKadaluarsa != null ? petaKadaluarsa.get(o.idObat) : null}">
+                            <span th:text="${exp != null ? #temporals.format(exp, 'dd MMM yyyy') : 'Belum ada batch'}"></span>
+                            <span th:if="${exp != null and !exp.isAfter(T(java.time.LocalDate).now())}"
+                                  class="pill-badge pill-danger ms-1">Kadaluarsa</span>
                         </span>
                     </div>
                     <div class="d-flex gap-2 mt-3 pt-2 border-top">
-                        <a th:href="@{/obat/ubah/{id}(id=${o.idObat})}" class="btn btn-outline-warning flex-grow-1">
-                            <i class="bi bi-pencil-square me-1"></i> Ubah
-                        </a>
+                        <a th:href="@{/obat/ubah/{id}(id=${o.idObat})}" class="btn btn-soft-emerald flex-grow-1">Ubah</a>
                         <form th:action="@{/obat/hapus/{id}(id=${o.idObat})}" method="post" class="flex-grow-1"
                               onsubmit="return confirm('Apakah Anda yakin ingin menghapus data obat ini?');">
-                            <button type="submit" class="btn btn-outline-danger w-100">
-                                <i class="bi bi-trash me-1"></i> Hapus
-                            </button>
+                            <button type="submit" class="btn btn-outline-danger w-100">Hapus</button>
                         </form>
                     </div>
                 </div>
@@ -115,61 +166,62 @@
                 </div>
             </div>
 
-            <!-- Tampilan Desktop & Tablet: Tabel Tradisional (>= 768px) -->
-            <div class="card-body p-0 d-none d-md-block">
+            <!-- Tampilan Desktop & Tablet (>= 768px) -->
+            <div class="d-none d-md-block">
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped mb-0 align-middle">
-                        <thead class="table-light">
+                    <table class="table table-clean table-hover mb-0">
+                        <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Nama Obat</th>
+                                <th class="ps-4">Nama obat</th>
                                 <th>Kategori</th>
-                                <th>Satuan</th>
-                                <th class="text-end">Harga Beli</th>
-                                <th class="text-end">Harga Jual</th>
-                                <th class="text-center">Stok</th>
-                                <th>Tgl Kadaluarsa</th>
-                                <th class="text-center" style="min-width: 160px;">Aksi</th>
+                                <th>Harga beli</th>
+                                <th>Harga jual</th>
+                                <th>Stok</th>
+                                <th>Batch kadaluarsa</th>
+                                <th class="pe-4 text-end">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr th:each="o : ${daftarObat}">
-                                <td class="fw-semibold text-secondary" th:text="${o.idObat}"></td>
-                                <td class="fw-bold" th:text="${o.namaObat}"></td>
-                                <td th:text="${o.kategori ?: '-'}"></td>
-                                <td th:text="${o.satuan ?: '-'}"></td>
-                                <td class="text-end"
-                                    th:text="${o.hargaBeli != null ? 'Rp ' + #numbers.formatDecimal(o.hargaBeli, 1, 'POINT', 0, 'COMMA') : '-'}"></td>
-                                <td class="text-end fw-semibold"
-                                    th:text="${o.hargaJual != null ? 'Rp ' + #numbers.formatDecimal(o.hargaJual, 1, 'POINT', 0, 'COMMA') : '-'}"></td>
-                                <td class="text-center">
-                                    <span th:text="${o.stok}"
-                                          th:classappend="${o.stok <= 10 ? 'badge bg-warning text-dark' : 'badge bg-success'}">
-                                    </span>
+                            <tr th:each="o : ${daftarObat}" th:with="exp=${petaKadaluarsa != null ? petaKadaluarsa.get(o.idObat) : null}">
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-dark" th:text="${o.namaObat}">Paracetamol 500 mg</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;"
+                                         th:text="${o.idObat + ' · ' + (o.satuan ?: '-')}">OBT001 · Strip</div>
+                                </td>
+                                <td class="text-muted" th:text="${o.kategori ?: '-'}">Analgesik</td>
+                                <td th:text="${o.hargaBeli != null ? 'Rp ' + #numbers.formatDecimal(o.hargaBeli, 1, 'POINT', 0, 'COMMA') : '-'}">Rp 3.500</td>
+                                <td class="fw-semibold text-dark"
+                                    th:text="${o.hargaJual != null ? 'Rp ' + #numbers.formatDecimal(o.hargaJual, 1, 'POINT', 0, 'COMMA') : '-'}">Rp 5.000</td>
+                                <td>
+                                    <span th:text="${o.stok + ' ' + (o.satuan != null ? o.satuan.toLowerCase() : '')}"
+                                          th:classappend="${o.stok <= 10 ? 'fw-semibold' : 'text-dark'}"
+                                          th:style="${o.stok <= 10 ? 'color:#b45309;' : ''}">120 strip</span>
                                 </td>
                                 <td>
-                                    <span th:text="${o.tglKadaluarsa != null ? #temporals.format(o.tglKadaluarsa, 'dd-MM-yyyy') : '-'}"></span>
-                                    <span th:if="${o.tglKadaluarsa != null and !o.tglKadaluarsa.isAfter(T(java.time.LocalDate).now())}"
-                                          class="badge bg-danger ms-1">
-                                        Kadaluarsa
-                                    </span>
+                                    <div th:text="${exp != null ? #temporals.format(exp, 'dd MMM yyyy') : 'Belum ada batch'}"
+                                         th:classappend="${exp != null and !exp.isAfter(T(java.time.LocalDate).now()) ? 'text-danger fw-medium' : 'text-muted'}">
+                                        30 Jun 2028
+                                    </div>
+                                    <div th:if="${exp != null and !exp.isAfter(T(java.time.LocalDate).now())}" class="mt-1">
+                                        <span class="pill-badge pill-danger">Kadaluarsa</span>
+                                    </div>
+                                    <div th:if="${o.stok <= 10 and (exp == null or exp.isAfter(T(java.time.LocalDate).now()))}" class="mt-1">
+                                        <span class="pill-badge pill-amber">Menipis</span>
+                                    </div>
                                 </td>
-                                <td class="text-center">
+                                <td class="pe-4 text-end text-nowrap">
                                     <a th:href="@{/obat/ubah/{id}(id=${o.idObat})}"
-                                       class="btn btn-sm btn-outline-warning me-1">
-                                        <i class="bi bi-pencil-square"></i> Ubah
-                                    </a>
+                                       class="text-emerald fw-semibold text-decoration-none me-3 small">Ubah</a>
                                     <form th:action="@{/obat/hapus/{id}(id=${o.idObat})}" method="post"
                                           class="d-inline"
                                           onsubmit="return confirm('Apakah Anda yakin ingin menghapus data obat ini?');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                            <i class="bi bi-trash"></i> Hapus
-                                        </button>
+                                        <button type="submit" class="btn btn-link text-danger fw-semibold text-decoration-none p-0 border-0 small"
+                                                style="min-height:auto;">Hapus</button>
                                     </form>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(daftarObat)}">
-                                <td colspan="9" class="text-center text-muted py-5">
+                                <td colspan="7" class="text-center text-muted py-5">
                                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                                     Tidak ada data obat yang ditemukan.
                                 </td>
@@ -177,6 +229,12 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <!-- Footer Tabel -->
+            <div class="px-4 py-3 border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+                <span>Menampilkan <strong class="text-dark" th:text="${daftarObat != null ? #lists.size(daftarObat) : 0}">0</strong> data obat</span>
+                <span>Stok menipis: &le; 10 unit. Obat kadaluarsa tidak dapat dijual.</span>
             </div>
         </div>
     </div>

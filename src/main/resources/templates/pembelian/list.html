@@ -2,61 +2,63 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: main-layout(~{::title}, ~{::#content})}">
 <head>
-    <title>Transaksi Pembelian - Toko Obat</title>
+    <title>Riwayat Pembelian - Toko Obat</title>
 </head>
 <body>
     <div id="content">
-        <!-- Header Halaman dan Tombol Pembelian Baru -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <!-- Header Halaman -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-end mb-4 gap-3">
             <div>
-                <h1 class="h3 fw-bold mb-1">Riwayat Pembelian</h1>
-                <p class="text-muted mb-0">Catatan transaksi faktur pembelian obat dari supplier/distributor.</p>
+                <div class="page-eyebrow">Transaksi</div>
+                <h1 class="page-title">Pembelian</h1>
+                <p class="page-subtitle">Catatan faktur pengadaan obat dari mitra supplier.</p>
             </div>
-            <div>
-                <a th:href="@{/pembelian/baru}" class="btn btn-primary shadow-sm">
-                    <i class="bi bi-cart-plus me-1"></i> Transaksi Pembelian Baru
+            <div class="w-100 w-md-auto">
+                <a th:href="@{/pembelian/baru}" class="btn btn-primary px-3 w-100 w-md-auto">
+                    <i class="bi bi-plus-lg me-1"></i> Pembelian baru
                 </a>
             </div>
         </div>
 
         <!-- Flash Messages -->
-        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
             <i class="bi bi-check-circle-fill me-2"></i>
             <span th:text="${successMessage}"></span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
             <i class="bi bi-x-circle-fill me-2"></i>
             <span th:text="${errorMessage}"></span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <!-- Kartu Filter dan Tabel Pembelian -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3">
-                <form th:action="@{/pembelian}" method="get" class="row g-2 align-items-center">
-                    <div class="col-12 col-sm-auto">
-                        <label class="col-form-label fw-semibold small">Dari:</label>
-                        <input type="date" name="tglMulai" th:value="${tglMulai}" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-12 col-sm-auto">
-                        <label class="col-form-label fw-semibold small">Sampai:</label>
-                        <input type="date" name="tglSelesai" th:value="${tglSelesai}" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-12 col-sm-auto d-flex gap-2 align-self-end mt-2 mt-sm-0">
-                        <button type="submit" class="btn btn-sm btn-outline-primary flex-grow-1 flex-sm-grow-0">
-                            <i class="bi bi-funnel me-1"></i> Filter
-                        </button>
-                        <a th:if="${tglMulai != null or tglSelesai != null}" th:href="@{/pembelian}"
-                           class="btn btn-sm btn-outline-secondary flex-grow-1 flex-sm-grow-0">
-                            Reset
-                        </a>
-                    </div>
-                    <div class="col-12 col-md text-md-end text-muted small mt-2 mt-md-0" th:if="${daftarPembelian != null}">
-                        Total <strong th:text="${#lists.size(daftarPembelian)}">0</strong> faktur
-                    </div>
-                </form>
+        <!-- Filter Rentang Tanggal -->
+        <div class="ui-card p-4 mb-4">
+            <form th:action="@{/pembelian}" method="get" class="row g-3 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label small text-muted fw-medium">Tanggal mulai</label>
+                    <input type="date" name="tglMulai" th:value="${tglMulai}" class="form-control">
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label small text-muted fw-medium">Tanggal selesai</label>
+                    <input type="date" name="tglSelesai" th:value="${tglSelesai}" class="form-control">
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">Terapkan filter</button>
+                    <a th:href="@{/pembelian}" class="btn btn-soft-neutral px-3">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Kartu Daftar Pembelian -->
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center p-4 pb-3 border-bottom">
+                <div>
+                    <h2 class="h6 fw-bold mb-1">Riwayat faktur pembelian</h2>
+                    <p class="text-muted small mb-0">Rincian pengadaan obat masuk ke persediaan apotek.</p>
+                </div>
+                <span class="pill-badge pill-emerald" th:text="${(daftarPembelian != null ? #lists.size(daftarPembelian) : 0) + ' faktur'}">0 faktur</span>
             </div>
 
             <!-- Tampilan Mobile: Kartu Bertumpuk (< 768px) -->
@@ -64,24 +66,22 @@
                 <div th:each="p : ${daftarPembelian}" class="mobile-data-card">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <a th:href="@{/pembelian/{no}(no=${p.noFakturBeli})}"
-                           class="fw-bold text-primary font-monospace fs-6 text-decoration-none"
+                           class="fw-bold text-emerald font-monospace text-decoration-none"
                            th:text="${p.noFakturBeli}"></a>
-                        <span class="badge bg-light text-dark border"
-                              th:text="${#temporals.format(p.tglPembelian, 'dd-MM-yyyy')}"></span>
+                        <span class="pill-badge pill-neutral"
+                              th:text="${#temporals.format(p.tglPembelian, 'dd MMM yyyy')}"></span>
                     </div>
                     <div class="card-row">
                         <span class="card-label">Supplier</span>
                         <span class="card-value" th:text="${p.supplier != null ? p.supplier.namaSupplier : '-'}"></span>
                     </div>
                     <div class="card-row">
-                        <span class="card-label">Total Pembelian</span>
-                        <span class="card-value text-success fs-6"
+                        <span class="card-label">Total bayar</span>
+                        <span class="card-value text-emerald fs-6"
                               th:text="${'Rp ' + #numbers.formatDecimal(p.totalBayar, 1, 'POINT', 0, 'COMMA')}"></span>
                     </div>
                     <div class="d-flex gap-2 mt-3 pt-2 border-top">
-                        <a th:href="@{/pembelian/{no}(no=${p.noFakturBeli})}" class="btn btn-outline-info flex-grow-1">
-                            <i class="bi bi-eye me-1"></i> Detail Pembelian
-                        </a>
+                        <a th:href="@{/pembelian/{no}(no=${p.noFakturBeli})}" class="btn btn-soft-emerald flex-grow-1">Detail pembelian</a>
                     </div>
                 </div>
                 <div th:if="${#lists.isEmpty(daftarPembelian)}" class="text-center text-muted py-5">
@@ -90,37 +90,35 @@
                 </div>
             </div>
 
-            <!-- Tampilan Desktop & Tablet: Tabel Tradisional (>= 768px) -->
-            <div class="card-body p-0 d-none d-md-block">
+            <!-- Tampilan Desktop & Tablet (>= 768px) -->
+            <div class="d-none d-md-block">
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped mb-0 align-middle">
-                        <thead class="table-light">
+                    <table class="table table-clean table-hover mb-0">
+                        <thead>
                             <tr>
-                                <th>No. Faktur</th>
+                                <th class="ps-4">No. faktur</th>
                                 <th>Tanggal</th>
                                 <th>Supplier</th>
-                                <th class="text-end">Total Bayar</th>
-                                <th class="text-center" style="width: 120px;">Aksi</th>
+                                <th class="text-end">Total bayar</th>
+                                <th class="pe-4 text-end">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:each="p : ${daftarPembelian}">
-                                <td>
+                                <td class="ps-4">
                                     <a th:href="@{/pembelian/{no}(no=${p.noFakturBeli})}"
-                                       class="fw-bold text-decoration-none"
+                                       class="fw-semibold text-emerald text-decoration-none font-monospace"
                                        th:text="${p.noFakturBeli}">
                                     </a>
                                 </td>
-                                <td th:text="${#temporals.format(p.tglPembelian, 'dd-MM-yyyy')}"></td>
-                                <td th:text="${p.supplier != null ? p.supplier.namaSupplier : '-'}"></td>
-                                <td class="text-end fw-bold text-success"
+                                <td class="text-muted" th:text="${#temporals.format(p.tglPembelian, 'dd MMM yyyy')}"></td>
+                                <td class="fw-medium text-dark" th:text="${p.supplier != null ? p.supplier.namaSupplier : '-'}"></td>
+                                <td class="text-end fw-bold text-dark"
                                     th:text="${'Rp ' + #numbers.formatDecimal(p.totalBayar, 1, 'POINT', 0, 'COMMA')}">
                                 </td>
-                                <td class="text-center">
+                                <td class="pe-4 text-end">
                                     <a th:href="@{/pembelian/{no}(no=${p.noFakturBeli})}"
-                                       class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i> Detail
-                                    </a>
+                                       class="text-emerald fw-semibold text-decoration-none small">Detail</a>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(daftarPembelian)}">

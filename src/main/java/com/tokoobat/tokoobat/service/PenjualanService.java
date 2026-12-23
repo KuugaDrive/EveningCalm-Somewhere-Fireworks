@@ -4,9 +4,11 @@ import com.tokoobat.tokoobat.dto.DetailPenjualanItem;
 import com.tokoobat.tokoobat.dto.PenjualanForm;
 import com.tokoobat.tokoobat.model.DetailPenjualan;
 import com.tokoobat.tokoobat.model.Obat;
+import com.tokoobat.tokoobat.model.PasokanSupplier;
 import com.tokoobat.tokoobat.model.Pelanggan;
 import com.tokoobat.tokoobat.model.Penjualan;
 import com.tokoobat.tokoobat.repository.ObatRepository;
+import com.tokoobat.tokoobat.repository.PasokanSupplierRepository;
 import com.tokoobat.tokoobat.repository.PelangganRepository;
 import com.tokoobat.tokoobat.repository.PenjualanRepository;
 import org.springframework.stereotype.Service;
@@ -14,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -24,17 +25,23 @@ import java.util.Set;
 @Transactional
 public class PenjualanService {
 
+    private static final String PREFIX_PENJUALAN = "TRX";
+    private static final String PREFIX_DETAIL_JUAL = "DTL";
+
     private final PenjualanRepository penjualanRepository;
     private final ObatRepository obatRepository;
     private final PelangganRepository pelangganRepository;
+    private final PasokanSupplierRepository pasokanRepository;
 
     // Constructor injection
     public PenjualanService(PenjualanRepository penjualanRepository,
                             ObatRepository obatRepository,
-                            PelangganRepository pelangganRepository) {
+                            PelangganRepository pelangganRepository,
+                            PasokanSupplierRepository pasokanRepository) {
         this.penjualanRepository = penjualanRepository;
         this.obatRepository = obatRepository;
         this.pelangganRepository = pelangganRepository;
+        this.pasokanRepository = pasokanRepository;
     }
 
     // Mengambil seluruh riwayat penjualan (urut terbaru) dengan filter tanggal opsional
@@ -49,29 +56,13 @@ public class PenjualanService {
         return penjualanRepository.findByNoFakturWithDetail(noFaktur);
     }
 
-    // Menghasilkan nomor faktur otomatis berurutan per hari dengan format JL-yyyyMMdd-NNN
+    // Menghasilkan nomor transaksi otomatis berurutan dengan format TRX001 .. TRX1000
     @Transactional(readOnly = true)
-    public String generateNoFaktur(LocalDate tanggal) {
-        if (tanggal == null) {
-            tanggal = LocalDate.now();
-        }
-        String prefix = "JL-" + tanggal.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-";
-        List<String> existingFaktur = penjualanRepository.findNoFakturByPrefix(prefix);
-
-        int nextSeq = 1;
-        if (!existingFaktur.isEmpty()) {
-            String lastNo = existingFaktur.get(0);
-            try {
-                String seqStr = lastNo.substring(lastNo.lastIndexOf('-') + 1);
-                nextSeq = Integer.parseInt(seqStr) + 1;
-            } catch (NumberFormatException ignored) {
-                nextSeq = existingFaktur.size() + 1;
-            }
-        }
-        return String.format("%s%03d", prefix, nextSeq);
+    public String generateNoFaktur() {
+        return IdGeneratorHelper.generateNextId(PREFIX_PENJUALAN, penjualanRepository.findAllNoFaktur());
     }
 
-    // Menyimpan transaksi penjualan dalam 1 transaksi database atomik
+    // Menyimpan transaksi penjualan dalam 1 transaksi atomik dengan pengecekan kadaluarsa per batch supplier (FEFO)
     public Penjualan simpan(PenjualanForm form) {
         // 1. Validasi keberadaan pelanggan
         Pelanggan pelanggan = pelangganRepository.findById(form.getIdPelanggan())
@@ -100,8 +91,9 @@ public class PenjualanService {
             }
         }
 
-        // 3. Buat nomor faktur penjualan
-        String noFaktur = generateNoFaktur(form.getTglPenjualan());
+        // 3. Buat nomor transaksi & siapkan ID detail otomatis
+        String noFaktur = generateNoFaktur();
+        long nextDetailSeq = IdGeneratorHelper.cariNomorTerakhir(PREFIX_DETAIL_JUAL, penjualanRepository.findAllDetailIds()) + 1;
 
         Penjualan penjualan = new Penjualan();
         penjualan.setNoFakturJual(noFaktur);
@@ -112,30 +104,43 @@ public class PenjualanService {
         BigDecimal totalLaba = BigDecimal.ZERO;
         LocalDate hariIni = LocalDate.now();
 
-        // 4. Proses setiap item obat: penguncian PESSIMISTIC_WRITE, validasi kadaluarsa, stok, snapshot harga, dan laba
+        // 4. Proses setiap item: kunci obat & batch aktif dari pasokan_supplier, terapkan FEFO
         for (DetailPenjualanItem item : items) {
-            // Penguncian PESSIMISTIC_WRITE (SELECT ... FOR UPDATE) mengunci baris obat sampai transaksi ini selesai
             Obat obat = obatRepository.findByIdForUpdate(item.getIdObat())
                     .orElseThrow(() -> new IllegalArgumentException("Obat dengan ID '" + item.getIdObat() + "' tidak ditemukan"));
 
-            // Validasi: Obat yang sudah kadaluarsa (tgl_kadaluarsa <= hari ini) tidak boleh dijual
-            if (obat.getTglKadaluarsa() != null && !obat.getTglKadaluarsa().isAfter(hariIni)) {
-                throw new IllegalArgumentException("Obat '" + obat.getNamaObat() + "' sudah kadaluarsa (" +
-                        obat.getTglKadaluarsa() + ") dan tidak boleh dijual.");
+            // Ambil batch yang masih layak jual (stok > 0 dan tgl_kadaluarsa > hari ini) urut FEFO
+            List<PasokanSupplier> batchLayak = pasokanRepository.findBatchLayakJualForUpdate(item.getIdObat(), hariIni);
+            int stokLayakJual = batchLayak.stream()
+                    .mapToInt(b -> b.getStokSisa() != null ? b.getStokSisa() : 0)
+                    .sum();
+
+            if (stokLayakJual <= 0) {
+                throw new IllegalArgumentException("Obat '" + obat.getNamaObat() + "' sudah kadaluarsa di semua batch atau stok layak jual habis.");
             }
 
-            // Validasi: Jumlah tidak melebihi stok yang tersedia
-            int stokTersedia = (obat.getStok() != null) ? obat.getStok() : 0;
-            if (item.getJumlah() > stokTersedia) {
-                throw new IllegalArgumentException("Stok obat '" + obat.getNamaObat() + "' tidak mencukupi (stok tersedia: " +
-                        stokTersedia + ", diminta: " + item.getJumlah() + ").");
+            if (item.getJumlah() > stokLayakJual) {
+                throw new IllegalArgumentException("Stok layak jual obat '" + obat.getNamaObat() + "' tidak mencukupi (tersedia belum kadaluarsa: " +
+                        stokLayakJual + ", diminta: " + item.getJumlah() + ").");
             }
 
-            // Ambil SNAPSHOT harga dari data obat di database (tidak bergantung input browser)
+            // Kurangi stok pada batch pasokan supplier secara berurutan (FEFO: kadaluarsa terdekat keluar lebih dulu)
+            int sisaPermintaan = item.getJumlah();
+            for (PasokanSupplier batch : batchLayak) {
+                if (sisaPermintaan <= 0) {
+                    break;
+                }
+                int stokBatch = batch.getStokSisa();
+                int ambil = Math.min(sisaPermintaan, stokBatch);
+                batch.setStokSisa(stokBatch - ambil);
+                pasokanRepository.save(batch);
+                sisaPermintaan -= ambil;
+            }
+
+            // Ambil SNAPSHOT harga dari master obat di database
             BigDecimal hargaBeliSnapshot = obat.getHargaBeli();
             BigDecimal hargaJualSnapshot = obat.getHargaJual();
 
-            // Hitung di server
             BigDecimal jumlahDecimal = BigDecimal.valueOf(item.getJumlah());
             BigDecimal subtotal = hargaJualSnapshot.multiply(jumlahDecimal);
             BigDecimal laba = hargaJualSnapshot.subtract(hargaBeliSnapshot).multiply(jumlahDecimal);
@@ -144,6 +149,7 @@ public class PenjualanService {
             totalLaba = totalLaba.add(laba);
 
             DetailPenjualan detail = new DetailPenjualan();
+            detail.setIdDetailJual(IdGeneratorHelper.formatId(PREFIX_DETAIL_JUAL, nextDetailSeq++));
             detail.setPenjualan(penjualan);
             detail.setObat(obat);
             detail.setHargaBeli(hargaBeliSnapshot);
@@ -154,8 +160,9 @@ public class PenjualanService {
 
             penjualan.tambahDetail(detail);
 
-            // Mutasi: stok obat berkurang sebanyak jumlah penjualan
-            obat.setStok(stokTersedia - item.getJumlah());
+            // Mutasi stok total di master obat
+            int stokMasterLama = (obat.getStok() != null) ? obat.getStok() : 0;
+            obat.setStok(Math.max(0, stokMasterLama - item.getJumlah()));
             obatRepository.save(obat);
         }
 

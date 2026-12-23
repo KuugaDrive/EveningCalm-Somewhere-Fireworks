@@ -4,6 +4,7 @@ import com.tokoobat.tokoobat.dto.DetailPenjualanItem;
 import com.tokoobat.tokoobat.dto.PenjualanForm;
 import com.tokoobat.tokoobat.model.Penjualan;
 import com.tokoobat.tokoobat.service.ObatService;
+import com.tokoobat.tokoobat.service.PasokanSupplierService;
 import com.tokoobat.tokoobat.service.PelangganService;
 import com.tokoobat.tokoobat.service.PenjualanService;
 import jakarta.validation.Valid;
@@ -24,14 +25,17 @@ public class PenjualanController {
     private final PenjualanService penjualanService;
     private final PelangganService pelangganService;
     private final ObatService obatService;
+    private final PasokanSupplierService pasokanSupplierService;
 
     // Constructor injection
     public PenjualanController(PenjualanService penjualanService,
                                PelangganService pelangganService,
-                               ObatService obatService) {
+                               ObatService obatService,
+                               PasokanSupplierService pasokanSupplierService) {
         this.penjualanService = penjualanService;
         this.pelangganService = pelangganService;
         this.obatService = obatService;
+        this.pasokanSupplierService = pasokanSupplierService;
     }
 
     // Menampilkan daftar riwayat penjualan dengan filter rentang tanggal opsional
@@ -47,19 +51,16 @@ public class PenjualanController {
         return "penjualan/list";
     }
 
-    // Menampilkan form transaksi penjualan baru
+    // Menampilkan form transaksi penjualan baru dengan nomor transaksi otomatis (TRXxxx)
     @GetMapping("/baru")
     public String formBaru(Model model) {
         PenjualanForm form = new PenjualanForm();
         form.setTglPenjualan(LocalDate.now());
-        form.setNoFakturJual(penjualanService.generateNoFaktur(LocalDate.now()));
-
-        // Inisialisasi 1 baris kosong pertama
+        form.setNoFakturJual(penjualanService.generateNoFaktur());
         form.getItems().add(new DetailPenjualanItem());
 
+        isiDataDropdownKasir(model);
         model.addAttribute("penjualanForm", form);
-        model.addAttribute("daftarPelanggan", pelangganService.cariSemua(null));
-        model.addAttribute("daftarObat", obatService.cariSemua(null));
         return "penjualan/form";
     }
 
@@ -70,27 +71,33 @@ public class PenjualanController {
                          Model model,
                          RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            model.addAttribute("daftarPelanggan", pelangganService.cariSemua(null));
-            model.addAttribute("daftarObat", obatService.cariSemua(null));
+            form.setNoFakturJual(penjualanService.generateNoFaktur());
+            isiDataDropdownKasir(model);
             return "penjualan/form";
         }
 
         try {
             Penjualan penjualan = penjualanService.simpan(form);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Transaksi penjualan faktur '" + penjualan.getNoFakturJual() + "' berhasil disimpan dan stok obat telah dikurangi.");
+                    "Transaksi penjualan '" + penjualan.getNoFakturJual() + "' berhasil disimpan dan stok obat telah dikurangi (FEFO).");
             return "redirect:/penjualan/" + penjualan.getNoFakturJual();
         } catch (IllegalArgumentException e) {
+            form.setNoFakturJual(penjualanService.generateNoFaktur());
             model.addAttribute("errorMessage", e.getMessage());
-            model.addAttribute("daftarPelanggan", pelangganService.cariSemua(null));
-            model.addAttribute("daftarObat", obatService.cariSemua(null));
+            isiDataDropdownKasir(model);
             return "penjualan/form";
         } catch (Exception e) {
+            form.setNoFakturJual(penjualanService.generateNoFaktur());
             model.addAttribute("errorMessage", "Gagal menyimpan transaksi penjualan: " + e.getMessage());
-            model.addAttribute("daftarPelanggan", pelangganService.cariSemua(null));
-            model.addAttribute("daftarObat", obatService.cariSemua(null));
+            isiDataDropdownKasir(model);
             return "penjualan/form";
         }
+    }
+
+    private void isiDataDropdownKasir(Model model) {
+        model.addAttribute("daftarPelanggan", pelangganService.cariSemua(null));
+        model.addAttribute("daftarObat", obatService.cariSemua(null));
+        model.addAttribute("petaStokLayak", pasokanSupplierService.ambilPetaStokLayakJual());
     }
 
     // Menampilkan detail lengkap transaksi penjualan
@@ -108,7 +115,7 @@ public class PenjualanController {
         return "penjualan/detail";
     }
 
-    // Halaman cetak nota kasir untuk pelanggan (tanpa navbar, tanpa menampilkan laba)
+    // Halaman cetak nota kasir untuk pelanggan
     @GetMapping("/{noFaktur}/nota")
     public String cetakNota(@PathVariable("noFaktur") String noFaktur,
                             Model model,

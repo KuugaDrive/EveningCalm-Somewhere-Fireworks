@@ -16,9 +16,13 @@ public interface PenjualanRepository extends JpaRepository<Penjualan, String> {
     @Query("SELECT COALESCE(SUM(p.totalBayar), 0) FROM Penjualan p WHERE p.tglPenjualan = :tanggal")
     BigDecimal sumTotalBayarByTglPenjualan(@Param("tanggal") LocalDate tanggal);
 
-    // Mengambil nomor faktur yang ada untuk prefiks tertentu (penomoran otomatis JL-yyyyMMdd-NNN)
-    @Query("SELECT p.noFakturJual FROM Penjualan p WHERE p.noFakturJual LIKE CONCAT(:prefix, '%') ORDER BY p.noFakturJual DESC")
-    List<String> findNoFakturByPrefix(@Param("prefix") String prefix);
+    // Mengambil seluruh nomor faktur penjualan untuk pembuatan ID otomatis TRXxxx
+    @Query("SELECT p.noFakturJual FROM Penjualan p")
+    List<String> findAllNoFaktur();
+
+    // Mengambil seluruh ID detail penjualan untuk pembuatan ID otomatis DTLxxx
+    @Query("SELECT d.idDetailJual FROM DetailPenjualan d")
+    List<String> findAllDetailIds();
 
     // Mengambil daftar penjualan dengan filter rentang tanggal opsional
     @Query("SELECT p FROM Penjualan p " +

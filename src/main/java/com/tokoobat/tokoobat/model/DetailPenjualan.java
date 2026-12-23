@@ -3,8 +3,6 @@ package com.tokoobat.tokoobat.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -16,9 +14,8 @@ import java.math.BigDecimal;
 public class DetailPenjualan {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_detail_jual")
-    private Integer idDetailJual;
+    @Column(name = "id_detail_jual", length = 20)
+    private String idDetailJual;
 
     // Relasi ke induk Penjualan (LAZY)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -47,11 +44,11 @@ public class DetailPenjualan {
     private BigDecimal laba;
 
     // Getter dan Setter manual
-    public Integer getIdDetailJual() {
+    public String getIdDetailJual() {
         return idDetailJual;
     }
 
-    public void setIdDetailJual(Integer idDetailJual) {
+    public void setIdDetailJual(String idDetailJual) {
         this.idDetailJual = idDetailJual;
     }
 

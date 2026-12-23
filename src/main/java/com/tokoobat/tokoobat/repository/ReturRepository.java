@@ -11,9 +11,13 @@ import java.util.Optional;
 
 public interface ReturRepository extends JpaRepository<ReturObat, String> {
 
-    // Mengambil nomor retur untuk prefiks tertentu (penomoran otomatis RT-yyyyMMdd-NNN)
-    @Query("SELECT r.noRetur FROM ReturObat r WHERE r.noRetur LIKE CONCAT(:prefix, '%') ORDER BY r.noRetur DESC")
-    List<String> findNoReturByPrefix(@Param("prefix") String prefix);
+    // Mengambil seluruh nomor retur untuk pembuatan ID otomatis RTRxxx
+    @Query("SELECT r.noRetur FROM ReturObat r")
+    List<String> findAllNoRetur();
+
+    // Mengambil seluruh ID detail retur untuk pembuatan ID otomatis DTRxxx
+    @Query("SELECT d.idDetailRetur FROM DetailRetur d")
+    List<String> findAllDetailIds();
 
     // Mengambil daftar transaksi retur dengan filter rentang tanggal opsional
     @Query("SELECT r FROM ReturObat r " +

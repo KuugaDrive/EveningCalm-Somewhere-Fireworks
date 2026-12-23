@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +16,10 @@ public interface ObatRepository extends JpaRepository<Obat, String> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM Obat o WHERE o.idObat = :id")
     Optional<Obat> findByIdForUpdate(@Param("id") String id);
+
+    // Mengambil seluruh ID obat untuk pembuatan ID otomatis OBTxxx
+    @Query("SELECT o.idObat FROM Obat o")
+    List<String> findAllIds();
 
     // Pencarian berdasarkan nama obat ATAU kategori obat (case-insensitive)
     @Query("SELECT o FROM Obat o WHERE " +
@@ -31,8 +34,4 @@ public interface ObatRepository extends JpaRepository<Obat, String> {
     // Menghitung jumlah obat dengan stok menipis (stok <= ambang batas)
     @Query("SELECT COUNT(o) FROM Obat o WHERE o.stok <= :stok")
     long countByStokKurangDariSamaDengan(@Param("stok") int stok);
-
-    // Menghitung jumlah obat yang sudah kadaluarsa (tgl_kadaluarsa <= hari ini)
-    @Query("SELECT COUNT(o) FROM Obat o WHERE o.tglKadaluarsa IS NOT NULL AND o.tglKadaluarsa <= :tanggal")
-    long countByTglKadaluarsaKurangDariSamaDengan(@Param("tanggal") LocalDate tanggal);
 }

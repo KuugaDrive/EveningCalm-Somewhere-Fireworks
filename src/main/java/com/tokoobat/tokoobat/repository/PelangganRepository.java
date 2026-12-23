@@ -8,6 +8,10 @@ import java.util.List;
 
 public interface PelangganRepository extends JpaRepository<Pelanggan, String> {
 
+    // Mengambil seluruh ID pelanggan untuk pembuatan ID otomatis PLGxxx
+    @Query("SELECT p.idPelanggan FROM Pelanggan p")
+    List<String> findAllIds();
+
     // Pencarian berdasarkan nama pelanggan (case-insensitive)
     @Query("SELECT p FROM Pelanggan p WHERE LOWER(p.namaPelanggan) LIKE LOWER(CONCAT('%', :keyword, '%')) ORDER BY p.namaPelanggan ASC")
     List<Pelanggan> cariBerdasarkanNama(@Param("keyword") String keyword);

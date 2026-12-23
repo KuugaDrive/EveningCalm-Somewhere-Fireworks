@@ -3,8 +3,6 @@ package com.tokoobat.tokoobat.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -15,9 +13,8 @@ import jakarta.persistence.Table;
 public class DetailRetur {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_detail_retur")
-    private Integer idDetailRetur;
+    @Column(name = "id_detail_retur", length = 20)
+    private String idDetailRetur;
 
     // Relasi ke induk ReturObat (LAZY)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -33,11 +30,11 @@ public class DetailRetur {
     private Integer jumlah;
 
     // Getter dan Setter manual
-    public Integer getIdDetailRetur() {
+    public String getIdDetailRetur() {
         return idDetailRetur;
     }
 
-    public void setIdDetailRetur(Integer idDetailRetur) {
+    public void setIdDetailRetur(String idDetailRetur) {
         this.idDetailRetur = idDetailRetur;
     }
 

@@ -11,9 +11,13 @@ import java.util.Optional;
 
 public interface PembelianRepository extends JpaRepository<Pembelian, String> {
 
-    // Mengambil nomor faktur yang ada untuk prefiks tertentu (untuk penomoran otomatis urut per hari)
-    @Query("SELECT p.noFakturBeli FROM Pembelian p WHERE p.noFakturBeli LIKE CONCAT(:prefix, '%') ORDER BY p.noFakturBeli DESC")
-    List<String> findNoFakturByPrefix(@Param("prefix") String prefix);
+    // Mengambil seluruh nomor faktur pembelian untuk pembuatan ID otomatis BLIxxx
+    @Query("SELECT p.noFakturBeli FROM Pembelian p")
+    List<String> findAllNoFaktur();
+
+    // Mengambil seluruh ID detail pembelian untuk pembuatan ID otomatis DTBxxx
+    @Query("SELECT d.idDetailBeli FROM DetailPembelian d")
+    List<String> findAllDetailIds();
 
     // Mengambil daftar pembelian dengan filter rentang tanggal opsional
     @Query("SELECT p FROM Pembelian p " +

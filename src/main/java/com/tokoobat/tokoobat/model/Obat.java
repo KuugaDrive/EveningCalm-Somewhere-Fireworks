@@ -9,19 +9,16 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "obat")
 public class Obat {
 
     @Id
-    @Column(name = "id_obat", length = 10)
-    @NotBlank(message = "ID obat tidak boleh kosong")
-    @Size(max = 10, message = "ID obat maksimal 10 karakter")
+    @Column(name = "id_obat", length = 20)
+    @Size(max = 20, message = "ID obat maksimal 20 karakter")
     private String idObat;
 
     @Column(name = "nama_obat", length = 100, nullable = false)
@@ -51,11 +48,6 @@ public class Obat {
     @NotNull(message = "Stok tidak boleh kosong")
     @Min(value = 0, message = "Stok tidak boleh kurang dari 0")
     private Integer stok;
-
-    @Column(name = "tgl_kadaluarsa")
-    @NotNull(message = "Tanggal kadaluarsa wajib diisi")
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    private LocalDate tglKadaluarsa;
 
     // Getter dan Setter manual tanpa Lombok
     public String getIdObat() {
@@ -112,13 +104,5 @@ public class Obat {
 
     public void setStok(Integer stok) {
         this.stok = stok;
-    }
-
-    public LocalDate getTglKadaluarsa() {
-        return tglKadaluarsa;
-    }
-
-    public void setTglKadaluarsa(LocalDate tglKadaluarsa) {
-        this.tglKadaluarsa = tglKadaluarsa;
     }
 }

@@ -31,36 +31,31 @@ public class PelangganController {
         return "pelanggan/list";
     }
 
-    // Menampilkan form tambah pelanggan baru
+    // Menampilkan form tambah pelanggan baru dengan ID otomatis read-only (PLGxxx)
     @GetMapping("/tambah")
     public String formTambah(Model model) {
-        model.addAttribute("pelanggan", new Pelanggan());
+        Pelanggan pelanggan = new Pelanggan();
+        pelanggan.setIdPelanggan(pelangganService.generateNextId());
+        model.addAttribute("pelanggan", pelanggan);
         model.addAttribute("isEdit", false);
         return "pelanggan/form";
     }
 
-    // Memproses simpan pelanggan baru
+    // Memproses simpan pelanggan baru (ID otomatis dibuat sistem)
     @PostMapping("/tambah")
     public String simpanTambah(@Valid @ModelAttribute("pelanggan") Pelanggan pelanggan,
                                BindingResult bindingResult,
                                Model model,
                                RedirectAttributes redirectAttributes) {
-        // Validasi keunikan ID Pelanggan saat tambah baru
-        if (pelanggan.getIdPelanggan() != null && !pelanggan.getIdPelanggan().trim().isEmpty()) {
-            String trimmedId = pelanggan.getIdPelanggan().trim();
-            if (pelangganService.adaBerdasarkanId(trimmedId)) {
-                bindingResult.rejectValue("idPelanggan", "duplicate", "ID pelanggan '" + trimmedId + "' sudah digunakan. Silakan gunakan ID lain.");
-            }
-        }
-
         if (bindingResult.hasErrors()) {
+            pelanggan.setIdPelanggan(pelangganService.generateNextId());
             model.addAttribute("isEdit", false);
             return "pelanggan/form";
         }
 
-        pelangganService.simpanBaru(pelanggan);
+        Pelanggan tersimpan = pelangganService.simpanBaru(pelanggan);
         redirectAttributes.addFlashAttribute("successMessage",
-                "Data pelanggan '" + pelanggan.getNamaPelanggan() + "' berhasil ditambahkan.");
+                "Data pelanggan '" + tersimpan.getNamaPelanggan() + "' (" + tersimpan.getIdPelanggan() + ") berhasil ditambahkan.");
 
         return "redirect:/pelanggan";
     }
@@ -100,7 +95,7 @@ public class PelangganController {
         return "redirect:/pelanggan";
     }
 
-    // Memproses penghapusan pelanggan via POST
+    // Menghapus pelanggan via POST
     @PostMapping("/hapus/{id}")
     public String hapus(@PathVariable("id") String id, RedirectAttributes redirectAttributes) {
         try {
@@ -108,7 +103,7 @@ public class PelangganController {
             redirectAttributes.addFlashAttribute("successMessage", "Data pelanggan dengan ID '" + id + "' berhasil dihapus.");
         } catch (DataIntegrityViolationException e) {
             redirectAttributes.addFlashAttribute("errorMessage",
-                    "Pelanggan dengan ID '" + id + "' tidak dapat dihapus karena sudah memiliki riwayat transaksi.");
+                    "Pelanggan dengan ID '" + id + "' tidak dapat dihapus karena sudah memiliki riwayat transaksi penjualan.");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Gagal menghapus pelanggan: " + e.getMessage());

@@ -4,9 +4,11 @@ import com.tokoobat.tokoobat.dto.DetailPembelianItem;
 import com.tokoobat.tokoobat.dto.PembelianForm;
 import com.tokoobat.tokoobat.model.DetailPembelian;
 import com.tokoobat.tokoobat.model.Obat;
+import com.tokoobat.tokoobat.model.PasokanSupplier;
 import com.tokoobat.tokoobat.model.Pembelian;
 import com.tokoobat.tokoobat.model.Supplier;
 import com.tokoobat.tokoobat.repository.ObatRepository;
+import com.tokoobat.tokoobat.repository.PasokanSupplierRepository;
 import com.tokoobat.tokoobat.repository.PembelianRepository;
 import com.tokoobat.tokoobat.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
@@ -14,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -24,17 +25,24 @@ import java.util.Set;
 @Transactional
 public class PembelianService {
 
+    private static final String PREFIX_PEMBELIAN = "BLI";
+    private static final String PREFIX_DETAIL_BELI = "DTB";
+    private static final String PREFIX_PASOKAN = "PAS";
+
     private final PembelianRepository pembelianRepository;
     private final ObatRepository obatRepository;
     private final SupplierRepository supplierRepository;
+    private final PasokanSupplierRepository pasokanRepository;
 
     // Constructor injection
     public PembelianService(PembelianRepository pembelianRepository,
                             ObatRepository obatRepository,
-                            SupplierRepository supplierRepository) {
+                            SupplierRepository supplierRepository,
+                            PasokanSupplierRepository pasokanRepository) {
         this.pembelianRepository = pembelianRepository;
         this.obatRepository = obatRepository;
         this.supplierRepository = supplierRepository;
+        this.pasokanRepository = pasokanRepository;
     }
 
     // Mengambil semua riwayat pembelian (urut terbaru) dengan filter rentang tanggal
@@ -49,29 +57,13 @@ public class PembelianService {
         return pembelianRepository.findByNoFakturWithDetail(noFaktur);
     }
 
-    // Menghasilkan nomor faktur otomatis berurutan per hari dengan format BL-yyyyMMdd-NNN
+    // Menghasilkan nomor faktur pembelian otomatis dengan format BLI001 .. BLI1000
     @Transactional(readOnly = true)
-    public String generateNoFaktur(LocalDate tanggal) {
-        if (tanggal == null) {
-            tanggal = LocalDate.now();
-        }
-        String prefix = "BL-" + tanggal.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-";
-        List<String> existingFaktur = pembelianRepository.findNoFakturByPrefix(prefix);
-
-        int nextSeq = 1;
-        if (!existingFaktur.isEmpty()) {
-            String lastNo = existingFaktur.get(0);
-            try {
-                String seqStr = lastNo.substring(lastNo.lastIndexOf('-') + 1);
-                nextSeq = Integer.parseInt(seqStr) + 1;
-            } catch (NumberFormatException ignored) {
-                nextSeq = existingFaktur.size() + 1;
-            }
-        }
-        return String.format("%s%03d", prefix, nextSeq);
+    public String generateNoFaktur() {
+        return IdGeneratorHelper.generateNextId(PREFIX_PEMBELIAN, pembelianRepository.findAllNoFaktur());
     }
 
-    // Menyimpan transaksi pembelian dalam 1 transaksi database atomik (rollback jika gagal)
+    // Menyimpan transaksi pembelian dalam 1 transaksi database atomik (termasuk pencatatan batch & tgl kadaluarsa di pasokan_supplier)
     public Pembelian simpan(PembelianForm form) {
         // 1. Validasi keberadaan supplier
         Supplier supplier = supplierRepository.findById(form.getIdSupplier())
@@ -95,8 +87,10 @@ public class PembelianService {
             if (item.getHargaBeli() == null || item.getHargaBeli().compareTo(BigDecimal.ZERO) < 0) {
                 throw new IllegalArgumentException("Harga beli obat tidak boleh kurang dari 0");
             }
+            if (item.getTglKadaluarsa() == null) {
+                throw new IllegalArgumentException("Tanggal kadaluarsa wajib diisi untuk setiap obat yang dibeli");
+            }
 
-            // Tolak jika obat yang sama dipilih berulang kali pada faktur yang sama
             if (!idObatSet.add(item.getIdObat())) {
                 Obat obat = obatRepository.findById(item.getIdObat()).orElse(null);
                 String nama = (obat != null) ? obat.getNamaObat() : item.getIdObat();
@@ -104,8 +98,10 @@ public class PembelianService {
             }
         }
 
-        // 3. Buat nomor faktur pembelian
-        String noFaktur = generateNoFaktur(form.getTglPembelian());
+        // 3. Buat nomor faktur pembelian & siapkan urutan ID detail + batch pasokan
+        String noFaktur = generateNoFaktur();
+        long nextDetailSeq = IdGeneratorHelper.cariNomorTerakhir(PREFIX_DETAIL_BELI, pembelianRepository.findAllDetailIds()) + 1;
+        long nextPasokanSeq = IdGeneratorHelper.cariNomorTerakhir(PREFIX_PASOKAN, pasokanRepository.findAllIds()) + 1;
 
         Pembelian pembelian = new Pembelian();
         pembelian.setNoFakturBeli(noFaktur);
@@ -114,31 +110,44 @@ public class PembelianService {
 
         BigDecimal totalBayar = BigDecimal.ZERO;
 
-        // 4. Proses perhitungan subtotal, penambahan stok, dan update harga beli obat
+        // 4. Proses perhitungan subtotal, penambahan stok, pembaruan harga beli, dan pencatatan batch pasokan supplier
+        int urutBaris = 1;
         for (DetailPembelianItem item : items) {
             Obat obat = obatRepository.findById(item.getIdObat())
                     .orElseThrow(() -> new IllegalArgumentException("Obat dengan ID '" + item.getIdObat() + "' tidak ditemukan"));
 
-            // Hitung subtotal di SERVER (subtotal = harga_beli x jumlah)
             BigDecimal subtotal = item.getHargaBeli().multiply(BigDecimal.valueOf(item.getJumlah()));
             totalBayar = totalBayar.add(subtotal);
 
             DetailPembelian detail = new DetailPembelian();
+            detail.setIdDetailBeli(IdGeneratorHelper.formatId(PREFIX_DETAIL_BELI, nextDetailSeq++));
             detail.setPembelian(pembelian);
             detail.setObat(obat);
             detail.setHargaBeli(item.getHargaBeli());
             detail.setJumlah(item.getJumlah());
             detail.setSubtotal(subtotal);
+            detail.setTglKadaluarsa(item.getTglKadaluarsa());
             pembelian.tambahDetail(detail);
 
             // Mutasi: stok obat bertambah sebanyak jumlah pembelian
             int stokLama = (obat.getStok() != null) ? obat.getStok() : 0;
             obat.setStok(stokLama + item.getJumlah());
-
-            // Perbarui harga beli obat menjadi harga beli terbaru dari faktur ini
             obat.setHargaBeli(item.getHargaBeli());
-
             obatRepository.save(obat);
+
+            // Catat batch pasokan baru di pasokan_supplier dengan tanggal kadaluarsa per batch
+            String idPasokan = IdGeneratorHelper.formatId(PREFIX_PASOKAN, nextPasokanSeq++);
+            PasokanSupplier pasokan = new PasokanSupplier();
+            pasokan.setIdPasokan(idPasokan);
+            pasokan.setSupplier(supplier);
+            pasokan.setObat(obat);
+            pasokan.setPembelian(pembelian);
+            pasokan.setNoBatch("BTH-" + noFaktur + "-" + urutBaris++);
+            pasokan.setTglMasuk(form.getTglPembelian());
+            pasokan.setTglKadaluarsa(item.getTglKadaluarsa());
+            pasokan.setJumlahAwal(item.getJumlah());
+            pasokan.setStokSisa(item.getJumlah());
+            pasokanRepository.save(pasokan);
         }
 
         pembelian.setTotalBayar(totalBayar);

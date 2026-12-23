@@ -15,13 +15,15 @@ public class HomeController {
         this.dashboardService = dashboardService;
     }
 
-    // Menampilkan halaman utama (dashboard) dengan 4 metrik ringkasan
+    // Menampilkan halaman utama (dashboard) dengan metrik ringkasan & peringatan kedaluwarsa dari pasokan supplier
     @GetMapping("/")
     public String dashboard(Model model) {
         model.addAttribute("totalJenisObat", dashboardService.hitungTotalJenisObat());
         model.addAttribute("obatStokMenipis", dashboardService.hitungObatStokMenipis());
-        model.addAttribute("obatKadaluarsa", dashboardService.hitungObatKadaluarsa());
+        model.addAttribute("obatKadaluarsa", dashboardService.hitungBatchKadaluarsa());
+        model.addAttribute("batchHampirKadaluarsa", dashboardService.hitungBatchHampirKadaluarsa());
         model.addAttribute("penjualanHariIni", dashboardService.hitungPenjualanHariIni());
-        return "index"; // Mengarah ke templates/index.html
+        model.addAttribute("perluPerhatianList", dashboardService.ambilBatchPerluPerhatian());
+        return "index";
     }
 }

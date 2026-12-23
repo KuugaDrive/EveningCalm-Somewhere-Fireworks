@@ -42,15 +42,19 @@ public class LaporanController {
 
         List<LaporanPenjualanDto> data = laporanService.getLaporanPenjualan(tglMulai, tglSelesai);
 
-        // Hitung total nilai penjualan
+        // Hitung total nilai penjualan dan jumlah item
         BigDecimal grandTotal = data.stream()
                 .map(d -> d.getSubtotal() != null ? d.getSubtotal() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        int totalJumlah = data.stream().mapToInt(LaporanPenjualanDto::getJumlah).sum();
+        long jumlahFaktur = data.stream().map(LaporanPenjualanDto::getNoFaktur).distinct().count();
 
         model.addAttribute("dataList", data);
         model.addAttribute("tglMulai", tglMulai);
         model.addAttribute("tglSelesai", tglSelesai);
         model.addAttribute("grandTotal", grandTotal);
+        model.addAttribute("totalJumlah", totalJumlah);
+        model.addAttribute("jumlahFaktur", jumlahFaktur);
 
         return "laporan/penjualan";
     }
@@ -108,15 +112,19 @@ public class LaporanController {
 
         List<LaporanPembelianDto> data = laporanService.getLaporanPembelian(tglMulai, tglSelesai);
 
-        // Hitung total nilai pembelian
+        // Hitung total nilai pembelian dan jumlah unit
         BigDecimal grandTotal = data.stream()
                 .map(d -> d.getSubtotal() != null ? d.getSubtotal() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        int totalJumlah = data.stream().mapToInt(LaporanPembelianDto::getJumlah).sum();
+        long jumlahFaktur = data.stream().map(LaporanPembelianDto::getNoFakturBeli).distinct().count();
 
         model.addAttribute("dataList", data);
         model.addAttribute("tglMulai", tglMulai);
         model.addAttribute("tglSelesai", tglSelesai);
         model.addAttribute("grandTotal", grandTotal);
+        model.addAttribute("totalJumlah", totalJumlah);
+        model.addAttribute("jumlahFaktur", jumlahFaktur);
 
         return "laporan/pembelian";
     }
@@ -193,9 +201,12 @@ public class LaporanController {
 
         // Header CSV
         writer.println(String.join(",",
+                escapeCsv("ID Pasokan"),
                 escapeCsv("ID Obat"),
                 escapeCsv("Nama Obat"),
                 escapeCsv("Kategori"),
+                escapeCsv("Supplier"),
+                escapeCsv("No. Batch"),
                 escapeCsv("Stok Tersedia"),
                 escapeCsv("Tgl Kadaluarsa"),
                 escapeCsv("Status Kadaluarsa")
@@ -204,9 +215,12 @@ public class LaporanController {
         // Data baris
         for (LaporanStokDto row : data) {
             writer.println(String.join(",",
+                    escapeCsv(row.getIdPasokan()),
                     escapeCsv(row.getIdObat()),
                     escapeCsv(row.getNamaObat()),
                     escapeCsv(row.getKategori()),
+                    escapeCsv(row.getNamaSupplier()),
+                    escapeCsv(row.getNoBatch()),
                     escapeCsv(String.valueOf(row.getStokTersedia())),
                     escapeCsv(row.getTglKadaluarsa() != null ? row.getTglKadaluarsa().toString() : ""),
                     escapeCsv(row.getStatusKadaluarsa())
@@ -240,12 +254,23 @@ public class LaporanController {
                 .map(d -> d.getLabaBersih() != null ? d.getLabaBersih() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        int totalJumlah = data.stream().mapToInt(LaporanLabaDto::getJumlahTerjual).sum();
+        long jumlahFaktur = data.stream().map(LaporanLabaDto::getNoFaktur).distinct().count();
+        BigDecimal marginPersen = BigDecimal.ZERO;
+        if (totalPendapatan.compareTo(BigDecimal.ZERO) > 0) {
+            marginPersen = totalLaba.multiply(BigDecimal.valueOf(100))
+                    .divide(totalPendapatan, 2, java.math.RoundingMode.HALF_UP);
+        }
+
         model.addAttribute("dataList", data);
         model.addAttribute("tglMulai", tglMulai);
         model.addAttribute("tglSelesai", tglSelesai);
         model.addAttribute("totalPendapatan", totalPendapatan);
         model.addAttribute("totalModal", totalModal);
         model.addAttribute("totalLaba", totalLaba);
+        model.addAttribute("totalJumlah", totalJumlah);
+        model.addAttribute("jumlahFaktur", jumlahFaktur);
+        model.addAttribute("marginPersen", marginPersen);
 
         return "laporan/laba";
     }

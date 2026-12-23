@@ -12,11 +12,18 @@ import java.util.Optional;
 @Transactional
 public class PelangganService {
 
+    private static final String PREFIX_PELANGGAN = "PLG";
     private final PelangganRepository pelangganRepository;
 
     // Constructor injection
     public PelangganService(PelangganRepository pelangganRepository) {
         this.pelangganRepository = pelangganRepository;
+    }
+
+    // Menghasilkan ID pelanggan otomatis dengan format PLG001 .. PLG1000
+    @Transactional(readOnly = true)
+    public String generateNextId() {
+        return IdGeneratorHelper.generateNextId(PREFIX_PELANGGAN, pelangganRepository.findAllIds());
     }
 
     // Mengambil semua data pelanggan atau memfilter berdasarkan nama jika keyword diberikan
@@ -40,8 +47,9 @@ public class PelangganService {
         return pelangganRepository.existsById(idPelanggan);
     }
 
-    // Menyimpan data pelanggan baru
+    // Menyimpan data pelanggan baru dengan ID otomatis dari sistem
     public Pelanggan simpanBaru(Pelanggan pelanggan) {
+        pelanggan.setIdPelanggan(generateNextId());
         return pelangganRepository.save(pelanggan);
     }
 
@@ -58,7 +66,6 @@ public class PelangganService {
     }
 
     // Menghapus data pelanggan berdasarkan ID
-    // flush() dipanggil untuk langsung memicu verifikasi foreign key di database
     public void hapus(String idPelanggan) {
         pelangganRepository.deleteById(idPelanggan);
         pelangganRepository.flush();

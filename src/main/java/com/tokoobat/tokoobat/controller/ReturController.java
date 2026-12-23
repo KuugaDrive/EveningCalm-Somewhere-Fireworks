@@ -47,12 +47,12 @@ public class ReturController {
         return "retur/list";
     }
 
-    // Menampilkan form input retur obat baru
+    // Menampilkan form input retur obat baru dengan nomor retur otomatis (RTRxxx)
     @GetMapping("/baru")
     public String formBaru(Model model) {
         ReturForm form = new ReturForm();
         form.setTglRetur(LocalDate.now());
-        form.setNoRetur(returService.generateNoRetur(LocalDate.now()));
+        form.setNoRetur(returService.generateNoRetur());
 
         // Inisialisasi 1 baris kosong pertama
         form.getItems().add(new DetailReturItem());
